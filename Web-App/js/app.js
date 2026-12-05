@@ -115,7 +115,7 @@ const App = {
 
         const cards =
             document.querySelectorAll(
-                ".tool-card, .info-card, .feature-box, .converter-card, .merge-card"
+                ".tool-card, .info-card, .feature-box, .converter-card, .merge-card, .epub-card"
             );
 
 

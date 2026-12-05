@@ -1,4 +1,3 @@
-import sys
 import getpass
 import logging
 
@@ -33,12 +32,18 @@ def setup_logger():
     log_name = datetime.now().strftime("%d%m%Y_%H%M_EPUB_Log.txt")
     log_path = OUTPUT_DIR / log_name
 
-    logging.basicConfig(
-        filename=log_path,
-        level=logging.INFO,
-        format="%(asctime)s | %(message)s",
-        encoding="utf-8"
+    # FileHandler(encoding=...) works on Python 3.8+
+    # (logging.basicConfig(encoding=...) needs 3.9+)
+    handler = logging.FileHandler(log_path, encoding="utf-8")
+
+    handler.setFormatter(
+        logging.Formatter("%(asctime)s | %(message)s")
     )
+
+    logger = logging.getLogger()
+    logger.handlers.clear()
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
 
     return log_path
 
@@ -64,10 +69,10 @@ def get_epub_files(user_input):
 
     for item in user_input.split(","):
 
-        path = Path(clean_path(item))
-
         if not item.strip():
             continue
+
+        path = Path(clean_path(item))
 
         if path.is_dir():
 
@@ -115,7 +120,15 @@ def get_author_mode():
         return "user", getpass.getuser()
 
     if choice == "3":
-        return "custom", input("Enter author name: ").strip()
+
+        name = input("Enter author name: ").strip()
+
+        if name:
+            return "custom", name
+
+        print("No name entered, using username instead")
+
+        return "user", getpass.getuser()
 
     return "epub", None
 
@@ -136,6 +149,33 @@ def unique_output_path(name):
         counter += 1
 
     return output
+
+
+def clean_toc(toc, page_count):
+    """
+    Make an EPUB table of contents safe for set_toc():
+    - drops entries without a valid page
+    - first entry must be level 1
+    - a level may not jump more than one step deeper
+    """
+
+    cleaned = []
+    previous = 0
+
+    for level, title, page in toc:
+
+        if page < 1 or page > page_count:
+            continue
+
+        level = max(1, min(level, previous + 1))
+
+        cleaned.append(
+            [level, (title or "").strip() or "Untitled", page]
+        )
+
+        previous = level
+
+    return cleaned
 
 
 def convert_epub_to_pdf(epub_path, author_mode, author_value):
@@ -161,7 +201,7 @@ def convert_epub_to_pdf(epub_path, author_mode, author_value):
             raise ValueError("No readable content found (empty or invalid EPUB)")
 
         meta = book.metadata or {}
-        toc = book.get_toc()
+        toc = clean_toc(book.get_toc(), book.page_count)
 
         title = (meta.get("title") or "").strip() or epub_path.stem
 

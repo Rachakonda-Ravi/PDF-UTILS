@@ -128,7 +128,8 @@ Web-App/
 └── pages/
 
     ├── img-to-pdf.html
-    └── pdf-merge.html
+    ├── pdf-merge.html
+    └── epub-to-pdf.html
 ```
 
 ---
@@ -375,6 +376,7 @@ Available utilities:
 | --------------- | ----------------- | -------------------------- |
 | Image Converter | img2pdf.py        | Convert images into PDF    |
 | PDF Merge       | PDF_Merge.py      | Merge PDFs                 |
+| EPUB Converter  | epub2pdf.py       | Convert EPUB e-books to PDF |
 | Folder Scanner  | Folders_Scan.py   | Generate folder lists      |
 | Rename Tool     | Folders_Rename.py | Batch rename files/folders |
 
@@ -494,6 +496,7 @@ IMG-PDF/
 
 │   ├── img2pdf.py
 │   ├── PDF_Merge.py
+│   ├── epub2pdf.py
 │   ├── Folders_Scan.py
 │   └── Folders_Rename.py
 │
@@ -503,7 +506,8 @@ IMG-PDF/
 │   │
 │   ├── pages/
 │   │   ├── img-to-pdf.html
-│   │   └── pdf-merge.html
+│   │   ├── pdf-merge.html
+│   │   └── epub-to-pdf.html
 │   │
 │   ├── css/
 │   ├── js/

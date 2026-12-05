@@ -749,7 +749,7 @@ body {
 
 
     grid-template-columns:
-    repeat(2,1fr);
+    repeat(auto-fit,minmax(300px,1fr));
 
 
     gap:35px;

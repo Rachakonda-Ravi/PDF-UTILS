@@ -828,14 +828,6 @@
 
 
 
-/* Responsive */
-
-
-@media(max-width:900px){
-
-
-
-
 .dragging {
 
 
@@ -869,6 +861,14 @@
 
 
 }
+
+/* Responsive */
+
+
+@media(max-width:900px){
+
+
+
 
 .merge-layout {
 

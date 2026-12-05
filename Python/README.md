@@ -8,6 +8,7 @@ A professional Python command-line toolkit for managing images and PDFs.
 -   Merge multiple PDFs with automatic Table of Contents and bookmarks
 -   Scan folders and generate batch processing lists
 -   Rename folders or files using prefix replacement
+-   Convert EPUB e-books into PDF files with bookmarks
 
 The project is designed as a lightweight offline utility. All Python
 files are distributed through GitHub Releases:
@@ -26,6 +27,7 @@ https://github.com/Rachakonda-Ravi/IMG-PDF/releases
 |------|------|---------|
 | Image to PDF Converter | `img2pdf.py` | Convert images into A4 PDF documents |
 | PDF Merge Utility | `PDF_Merge.py` | Merge PDFs with TOC, links and bookmarks |
+| EPUB to PDF Converter | `epub2pdf.py` | Convert EPUB e-books to PDF with bookmarks |
 | Folder Scanner | `Folders_Scan.py` | Export subfolder paths for batch conversion |
 | Prefix Rename Tool | `Folders_Rename.py` | Rename files/folders by replacing prefixes |
 
@@ -168,7 +170,51 @@ Output files are created inside:
 
 ------------------------------------------------------------------------
 
-# 3. Folder Scanner (`Folders_Scan.py`)
+# 3. EPUB to PDF Converter (`epub2pdf.py`)
+
+## Features
+
+-   Converts EPUB e-books into A4 PDF files
+-   Accepts a single file, a folder of EPUBs or a comma separated list
+-   Keeps the EPUB table of contents as PDF bookmarks
+-   Keeps the EPUB title and sets author metadata
+-   Never overwrites an existing PDF (`Book_1.pdf`, `Book_2.pdf` ...)
+-   Skips broken or protected EPUBs and continues with the rest
+-   Creates detailed logs
+
+## Installation
+
+``` bash
+pip install PyMuPDF
+```
+
+## Run
+
+``` bash
+python epub2pdf.py
+```
+
+## Input Example
+
+Single file:
+
+    C:\Books\MyBook.epub
+
+Whole folder:
+
+    C:\Books
+
+Several files:
+
+    C:\Books\One.epub,C:\Books\Two.epub
+
+Output files are created inside:
+
+    output/
+
+------------------------------------------------------------------------
+
+# 4. Folder Scanner (`Folders_Scan.py`)
 
 ## Purpose
 
@@ -192,7 +238,7 @@ This file can be directly provided to `img2pdf.py`.
 
 ------------------------------------------------------------------------
 
-# 4. Prefix Rename Tool (`Folders_Rename.py`)
+# 5. Prefix Rename Tool (`Folders_Rename.py`)
 
 ## Purpose
 

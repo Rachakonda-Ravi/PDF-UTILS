@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>
+IMG & PDF Utilities - EPUB To PDF
+</title>
+
+<link rel="stylesheet"
+href="../css/style.css">
+
+<link rel="stylesheet"
+href="../css/epub.css">
+
+<link rel="icon" type="image/x-icon" href="../assets/Deathly_Hallows_Fantasy_Icon.ico">
+
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Poppins:wght@300;400;500;600;700&display=swap"
+rel="stylesheet">
+
+</head>
+
+<body>
+
+<div class="background-glow glow-one"></div>
+
+<div class="background-glow glow-two"></div>
+
+<header class="header">
+
+<nav class="navbar">
+
+<div class="logo">
+
+<span>
+IMG
+</span>
+
+& PDF Utilities
+
+</div>
+
+<div class="nav-menu">
+
+<a href="../index.html">
+
+Home
+
+</a>
+
+<a href="img-to-pdf.html">
+
+🖼 Image → PDF
+
+</a>
+
+<a href="pdf-merge.html">
+
+📚 PDF Merge
+
+</a>
+
+<a class="active"
+href="epub-to-pdf.html">
+
+📖 EPUB → PDF
+
+</a>
+
+</div>
+
+</nav>
+
+</header>
+
+<main class="epub-page">
+
+<section class="epub-header">
+
+<div class="badge">
+
+📖 EPUB Utility
+
+</div>
+
+<h1>
+
+EPUB To PDF
+
+<span>
+Converter
+</span>
+
+</h1>
+
+<p>
+
+Turn e-books into A4 PDF documents with bookmarks,
+metadata and page numbers. Everything runs inside your browser.
+
+</p>
+
+</section>
+
+<section class="epub-layout">
+
+<!-- Upload -->
+
+<div class="epub-card upload-card">
+
+<div class="epub-upload"
+id="epubUploadBox">
+
+<div class="upload-icon">
+
+📖
+
+</div>
+
+<h2>
+
+Drop EPUB Files Here
+
+</h2>
+
+<p>
+
+Drag & drop e-books or select files manually
+
+</p>
+
+<span>
+
+EPUB • Multiple Files Supported
+
+</span>
+
+<input
+
+type="file"
+
+id="epubInput"
+
+multiple
+
+accept=".epub,application/epub+zip"
+
+>
+
+<label
+
+for="epubInput"
+
+class="upload-button">
+
+Choose Files
+
+</label>
+
+</div>
+
+</div>
+
+<!-- Settings -->
+
+<div class="epub-card settings-card">
+
+<h2>
+
+Conversion Settings
+
+</h2>
+
+<div class="input-group">
+
+<label for="outputName">
+
+Output File Name
+
+</label>
+
+<input
+
+id="outputName"
+
+placeholder="Same as EPUB name"
+
+>
+
+<span class="input-hint">
+Used when converting a single file.
+</span>
+
+</div>
+
+<div class="input-group">
+
+<label for="authorName">
+
+Author Name
+
+</label>
+
+<input
+
+id="authorName"
+
+placeholder="Use author stored in the EPUB"
+
+>
+
+</div>
+
+<div class="input-row">
+
+<div class="input-group">
+
+<label for="pageSize">
+
+Page Size
+
+</label>
+
+<select id="pageSize">
+
+<option value="a4" selected>A4</option>
+
+<option value="letter">Letter</option>
+
+<option value="a5">A5</option>
+
+</select>
+
+</div>
+
+<div class="input-group">
+
+<label for="fontFamily">
+
+Font Style
+
+</label>
+
+<select id="fontFamily">
+
+<option value="serif" selected>Serif (book style)</option>
+
+<option value="sans">Sans-serif</option>
+
+</select>
+
+</div>
+
+</div>
+
+<div class="input-group">
+
+<label for="fontSize">
+
+Font Size
+
+</label>
+
+<select id="fontSize">
+
+<option value="9">9 pt - Small</option>
+
+<option value="10">10 pt</option>
+
+<option value="11" selected>11 pt - Normal</option>
+
+<option value="12">12 pt</option>
+
+<option value="14">14 pt - Large</option>
+
+<option value="16">16 pt - Extra large</option>
+
+</select>
+
+</div>
+
+<div class="input-group">
+
+<label for="fontInput">
+
+Custom Font (optional)
+
+</label>
+
+<input
+
+type="file"
+
+id="fontInput"
+
+accept=".ttf,.otf"
+
+>
+
+<span class="input-hint"
+id="fontStatus">
+</span>
+
+<span class="input-hint">
+Needed for books that are not in a Latin script (Hindi, Telugu,
+Arabic, Chinese ...). Choose a .ttf / .otf font that supports the
+language, for example a Noto font.
+</span>
+
+</div>
+
+<div class="option-box">
+
+<label>
+
+<input
+
+type="checkbox"
+
+id="bookmarkOption"
+
+checked
+
+>
+
+Create bookmarks from table of contents
+
+</label>
+
+<label>
+
+<input
+
+type="checkbox"
+
+id="pageNumberOption"
+
+checked
+
+>
+
+Add page numbers
+
+</label>
+
+</div>
+
+</div>
+
+</section>
+
+<!-- EPUB Queue -->
+
+<section class="epub-card epub-section"
+id="epubArea"
+style="display:none;">
+
+<div class="section-title">
+
+<h2>
+
+Selected EPUBs
+
+</h2>
+
+<p id="epubCount">
+
+0 files
+
+</p>
+
+</div>
+
+<div id="epubList"
+class="epub-list">
+
+</div>
+
+</section>
+
+<div class="epub-progress"
+id="epubProgress"
+style="display:none;">
+
+<div class="epub-progress-track">
+
+<div class="epub-progress-bar"
+id="epubProgressBar"></div>
+
+</div>
+
+<span class="epub-progress-text"
+id="epubProgressText"></span>
+
+</div>
+
+<button
+
+id="convertEPUB"
+
+class="epub-button">
+
+Convert To PDF
+
+</button>
+
+<!-- Results -->
+
+<section class="epub-card epub-report"
+id="epubReport"
+style="display:none;">
+
+<div class="section-title">
+
+<h2>
+
+Conversion Result
+
+</h2>
+
+</div>
+
+<div id="reportList"
+class="report-list">
+
+</div>
+
+</section>
+
+<section class="info-cards">
+
+<div class="info-card">
+
+<h3>
+
+🔖 Bookmarks
+
+</h3>
+
+<p>
+
+Table of contents becomes PDF bookmarks.
+
+</p>
+
+</div>
+
+<div class="info-card">
+
+<h3>
+
+🔒 Private
+
+</h3>
+
+<p>
+
+Your books never leave your device.
+
+</p>
+
+</div>
+
+<div class="info-card">
+
+<h3>
+
+✍ Metadata
+
+</h3>
+
+<p>
+
+Title and author are added automatically.
+
+</p>
+
+</div>
+
+</section>
+
+</main>
+
+<script src="../libs/jszip.min.js"></script>
+
+<script src="../libs/pdf-lib.min.js"></script>
+
+<script src="../js/app.js"></script>
+
+<script src="../js/epub/epub-reader.js"></script>
+
+<script src="../js/epub/epub-blocks.js"></script>
+
+<script src="../js/epub/pdf-renderer.js"></script>
+
+<script src="../js/epub/download.js"></script>
+
+<script src="../js/epub/app.js"></script>
+
+</body>
+
+</html>
