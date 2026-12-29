@@ -11,7 +11,7 @@ const tools = {
   scan:['≡','List subfolders','Save direct subfolder paths to subfolders.txt.','Organize'],
   rename:['Aa','Rename by prefix','Preview new file or folder names and save a ZIP.','Organize'],
   fiction:['§','Download fiction','Open a FanFiction.net story in FicHub or get a work from AO3.','Reading'],
-  community:['☷','Community queue','Collect unique story links from saved community pages.','Reading']
+  community:['☷','Community queue','Paste a community listing or import saved pages to collect titles and links.','Reading']
 }
 const desk = document.querySelector('#desk')
 const el = id => document.getElementById(id)
@@ -97,17 +97,32 @@ function folderTask(mode,files,out){
   return zip.generateAsync({type:'blob'}).then(blob=>save(out,blob,root+'-renamed.zip'))
 }
 
+function listingRows(html){
+  const template=document.createElement('template')
+  template.innerHTML=html
+  const rows=new Map()
+  for(const a of template.content.querySelectorAll('a[href]')){
+    const url=story(a.getAttribute('href'))
+    if(url&&(!rows.has(url)||a.classList.contains('stitle'))) rows.set(url,a.textContent.trim().replace(/\s+/g,' '))
+  }
+  return rows
+}
+
+let queue=''
 function route(){
-  const mode=location.hash.slice(1)
+  const previous=desk.querySelector('#paste')
+  if(previous) queue=previous.value
+  const mode=location.hash.slice(1).split('?')[0]
   if(el('result')) clear(el('result'))
   window.scrollTo(0,0)
   if(!Object.hasOwn(tools,mode)) return home()
   const [,title,info]=tools[mode]
   const folder=['rename','scan'].includes(mode)
   const extras={
+    docs:'<label>Word font<select id="face"><option>Calibri</option><option>Arial</option><option>Times New Roman</option><option>Nirmala UI</option><option value="">Word default</option></select></label><p>Common fonts use Nirmala UI for Telugu and Devanagari. Choose Word default for system fallback. Font changes require readable Unicode text.</p><label><input style="width:auto;display:inline" type="checkbox" id="headings"> Add document and page headings</label>',
     split:'<label>Words per part<input id="limit" type="number" required min="1" value="250000"></label><p>Reflows extracted words. Original layout, images and formatting are omitted. AI limits vary by model. Remove blank pages or run OCR on scans first.</p><label>Optional TrueType font for other alphabets<input type="file" id="font" accept=".ttf"></label>',
     rename:'<label>Change direct children<select id="kind"><option>Folders</option><option>Files</option></select></label><label>Current prefix<input id="from" placeholder="Leave empty to prepend"></label><label>Replacement<input id="to"></label>',
-    community:'<p>Open <a target="_blank" rel="noopener" href="https://www.fanfiction.net/community/House-of-Ignis/135049/99/0/1/0/0/0/0/">House of Ignis ↗</a> or <a target="_blank" rel="noopener" href="https://www.fanfiction.net/community/House-of-Peverell/134875/99/0/1/0/0/0/0/">House of Peverell ↗</a>. Save each listing page as HTML and select them together. Review one work at a time.</p>',
+    community:'<p>Open <a target="_blank" rel="noopener" href="https://www.fanfiction.net/community/House-of-Ignis/135049/99/0/1/0/0/0/0/">House of Ignis ↗</a> or <a target="_blank" rel="noopener" href="https://www.fanfiction.net/community/House-of-Peverell/134875/99/0/1/0/0/0/0/">House of Peverell ↗</a>. Select all on a listing page, copy, then paste below. Repeat for the next page or select saved HTML files. Titles link to exact IDs.</p><label>Paste listings or story URLs<textarea id="paste" rows="5" style="width:100%"></textarea></label><p>Review one work at a time.</p>',
     fiction:'<label>Story URL<input required type="url" id="url" placeholder="https://www.fanfiction.net/s/…"></label><p>Use the provider’s download menu to choose a format. Availability depends on the work. <a href="#community">Build a community queue</a></p>'
   }
   desk.innerHTML='<form class="panel"><a href="./">← All tools</a><h1>'+title+'</h1><p>'+info+'</p>'+(extras[mode]||'')+
@@ -122,6 +137,21 @@ function route(){
       '<p>For direct downloads, run <code>python Python/serve.py</code> from the full repository.</p>')
     if(local) form.querySelector('button').textContent='Request story'
   }
+  if(mode==='community'){
+    const paste=el('paste')
+    paste.value=queue
+    el('files').required=false
+    paste.onpaste=e=>{
+      const html=e.clipboardData.getData('text/html')
+      if(!html) return
+      const rows=listingRows(html)
+      if(!rows.size) return
+      e.preventDefault()
+      paste.value+=[...rows].map(([url,title])=>url+'\t'+title).join('\n')+'\n'
+      clear(out)
+    }
+  }
+  if(mode==='fiction' && location.hash.includes('?')) el('url').value=new URLSearchParams(location.hash.split('?')[1]).get('url')||''
   form.oninput=()=>clear(out)
   form.onsubmit=async e=>{
     e.preventDefault()
@@ -134,10 +164,18 @@ function route(){
       if(mode==='fiction'||mode==='community'){
         const links=new Set()
         if(mode==='fiction') links.add(story(el('url').value))
-        for(const file of files){
-          const template=document.createElement('template')
-          template.innerHTML=await file.text()
-          template.content.querySelectorAll('a[href]').forEach(a=>links.add(story(a.getAttribute('href'))))
+        const titles=new Map()
+        if(mode==='community'){
+          for(const line of form.querySelector('#paste').value.split(/\r?\n/)){
+            const [raw,title]=line.trim().split('\t')
+            const url=story(raw)
+            if(url) titles.set(url,title||url)
+          }
+          for(const file of files){
+            for(const [url,title] of listingRows(await file.text())) titles.set(url,title)
+          }
+          for(const url of titles.keys()) links.add(url)
+          form.querySelector('#paste').value=[...titles].map(([url,title])=>url+'\t'+title).join('\n')+'\n'
         }
         links.delete(undefined)
         if(!links.size) throw Error('No valid story links found.')
@@ -148,6 +186,12 @@ function route(){
           a.href=ff?'https://fichub.net/?q='+encodeURIComponent(link):link
           a.textContent=(ff?'Open in FicHub':'Open on AO3')+' · '+link.split('/').pop()+' ↗'
           a.target='_blank';a.rel='noopener noreferrer'
+          if(mode==='community'){
+            const open=document.createElement('a')
+            open.textContent=titles.get(link)||link
+            open.href='#fiction?url='+encodeURIComponent(link)
+            out.append(open,' · ')
+          }
           out.append(a,'\n')
           const format=form.querySelector('#format')?.value
           if(format){
@@ -165,7 +209,7 @@ function route(){
       const summary=words.length.toLocaleString()+' words · '+pages.length+' pages'+(empty.length?'\nNo text on pages '+empty.join(', '):'')
       out.textContent=summary
       if(mode==='text') save(out,pages.join('\n\n'),name+'.txt')
-      if(mode==='docs') save(out,await wordFile(name,pages),name+'.docx')
+      if(mode==='docs') save(out,await wordFile(name,pages,form.querySelector('#face').value,form.querySelector('#headings').checked),name+'.docx')
       if(mode==='split'){
         if(empty.length||!words.length) throw Error(summary+'\nCheck for blank pages or scans before splitting.')
         const n=Number(form.querySelector('#limit').value)

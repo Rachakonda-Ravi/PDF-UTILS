@@ -46,7 +46,7 @@ python Python/pdf_tools.py fiction "https://archiveofourown.org/works/WORK_ID" -
 python -m unittest discover -s Python -v
 ```
 
-Replace placeholder IDs with a public work you have permission to save. Each fiction command requests a single work. FanFiction.net links use [FicHub](https://fichub.net/api). AO3 downloads use the work’s public download menu. Login requirements, provider restrictions and author opt-outs may prevent downloads. No cookies or credentials are collected. Community pages must be saved individually in a browser. The queue covers only the supplied HTML and does not bulk-download stories.
+Replace placeholder IDs with a public work you have permission to save. Each fiction command requests a single work. FanFiction.net links use [FicHub](https://fichub.net/api). AO3 downloads use the work’s public download menu. Login requirements, provider restrictions and author opt-outs may prevent downloads. No cookies or credentials are collected. Copy a listing page (Ctrl+A, Ctrl+C) and paste it into Community queue. Repeat for each listing page or import multiple saved HTML files. Copy with rich links intact or paste one full URL per line. Select a title to open the download tool with the canonical work ID. Back returns to your queue during the session. No bulk archiving or automatic cross-tab access.
 
 ## Word splitting
 
@@ -55,3 +55,20 @@ The default is 250,000 whitespace-separated words per part. This is a configurab
 ## Dependencies
 
 Browser dependencies are bundled. PDF.js 5.4.624 uses the [Apache license](Web-App/libs/pdfjs-LICENSE.txt). Lato uses the [SIL Open Font License](Web-App/assets/Lato-license.txt). The original pdf-lib, fontkit, Sortable and JSZip assets remain in Web-App/libs.
+
+## Multilingual reading
+
+PDF to Word and plain text support readable Unicode. For Chromium Identity-H PDFs, the converters use ActualText spans when possible to preserve logical Indic character order. In Word choose Calibri, Arial, Times New Roman, Nirmala UI or the application default. Common fonts use Nirmala UI for complex scripts when installed. Page headings are optional. This does not translate text or restore missing character maps.
+
+The splitter selects bundled Noto Sans Telugu or Devanagari for those scripts and uses shaped page images with a searchable Unicode layer. For mixed alphabets, supply a font covering every character. Fonts are distributed under [OFL](Web-App/assets/Noto-license.txt). Verify unfamiliar PDFs, especially older non-Unicode fonts, unusual reading orders, combined scripts and scans.
+
+### Repeat the multilingual tests
+
+From the root, with Chrome, Nirmala UI, Node, playwright-core and Python requirements installed, run the following from an empty scratch folder inside this repository, one level below the root.
+
+~~~sh
+node ../tests/languages.cjs
+python ../tests/verify.py
+~~~
+
+These tests generate three three-page PDFs in Chrome, compare all page strings, inspect the actual Word runs and font fields, verify text copied out of the split archives and exercise pasted community links. The scratch folder receives all test documents.

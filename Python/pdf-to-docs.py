@@ -2,6 +2,8 @@ import os
 import re
 from pypdf import PdfReader
 from docx import Document
+from docx.oxml.ns import qn
+from indic import read_page
 
 def clean_text(text):
     """
@@ -33,18 +35,25 @@ def convert_pdf_to_doc():
     total_pages = len(reader.pages)
     print(f"Total pages detected: {total_pages}\n")
 
+    face = input("Word font [Calibri, Arial, Times New Roman, Nirmala UI, default]: ").strip() or "Calibri"
+    headings = input("Include title and page headings? [y/N] ").lower() == "y"
     doc = Document()
-    doc.add_heading(clean_text(pdf_name), level=0)
+    if headings:
+        doc.add_heading(clean_text(pdf_name), level=0)
 
     for i, page in enumerate(reader.pages, start=1):
-        raw_text = page.extract_text() or ""
+        raw_text = read_page(page)
         cleaned_text = clean_text(raw_text)
         
         # Add heading for page indicator
-        doc.add_heading(f"--- Page {i} ---", level=2)
+        if headings:
+            doc.add_heading(f"--- Page {i} ---", level=2)
         
         if cleaned_text.strip():
-            doc.add_paragraph(cleaned_text)
+            run = doc.add_paragraph().add_run(cleaned_text)
+            if face.lower() != "default":
+                run.font.name = face
+                run._element.rPr.rFonts.set(qn("w:cs"), "Nirmala UI")
         else:
             doc.add_paragraph("[No readable text found on this page]")
             

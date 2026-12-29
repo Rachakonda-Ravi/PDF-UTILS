@@ -27,3 +27,6 @@
 !Python/**/*.py
 !Python/**/*.md
 !Python/requirements.txt
+!tests/
+!tests/*.cjs
+!tests/*.py
