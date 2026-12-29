@@ -23,19 +23,26 @@ function mapping(font){
 export function logicalText(page){
   const content=page.node.Contents()
   const stream=content instanceof PDFLib.PDFArray?Array.from({length:content.size()},(_,i)=>decode(content.lookup(i))).join('\n'):decode(content)
-  if(!stream.includes('/ActualText')||/\b(?:TJ|Do|BI|BMC|T\*)\b|['"]/.test(stream)) return null
+  if(!stream.includes('/ActualText')||/\b(?:TJ|Do|BI|T\*)\b|['"]/.test(stream)) return null
   const fonts=page.node.Resources().lookup(name('Font'))
   const tables=new Map()
-  let table, span=false, result='', baseline
-  const tokens=/\/ActualText\s*<FEFF([\da-f]+)>\s*>>\s*BDC|\b(EMC|BDC)\b|\/(\w+)\s+[\d.]+\s+Tf|([-\d.]+)\s+Tm|<([\da-f]+)>\s*Tj|\b(Tj)\b/gi
+  let reversed=null, table, span=false, result='', baseline
+  const tokens=/\/ActualText\s*<FEFF([\da-f]+)>\s*>>\s*BDC|\b(EMC|BDC|BMC)\b|\/(\w+)\s+[\d.]+\s+Tf|([-\d.]+)\s+Tm|<([\da-f]+)>\s*Tj|\b(Tj)\b/gi
   for(const [,actual,mark,font,y,hex,unknown] of stream.matchAll(tokens)){
     if(unknown||mark==='BDC') return null
     if(actual){
       if(span) return null
       span=utf16(actual)
+    }else if(mark==='BMC'){
+      if(reversed||!stream.includes('/ReversedChars BMC'))return null
+      reversed=[]
+    }else if(mark==='EMC'&&!span&&reversed){
+      result+=reversed.reverse().join('')
+      reversed=null
     }else if(mark){
       if(!span) return null
-      result+=span
+      if(reversed) reversed.push(span)
+      else result+=span
       span=false
     }else if(font){
       if(!tables.has(font)) tables.set(font,mapping(fonts.lookup(name(font))))
@@ -48,9 +55,10 @@ export function logicalText(page){
       for(let i=0;i<hex.length;i+=4){
         const char=table?.get(parseInt(hex.slice(i,i+4),16))
         if(!char) return null
-        result+=char
+        if(reversed) reversed.push(char)
+        else result+=char
       }
     }
   }
-  return span||!result||result.includes('\0')?null:result
+  return reversed||span||!result||result.includes('\0')?null:result
 }

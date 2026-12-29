@@ -16,6 +16,11 @@ const server=http.createServer((req,res)=>{
  const url='http://127.0.0.1:'+server.address().port+'/'
  await p.goto(url)
 const cases={
+ fr:['Le début du livre.','La lumière éclaire la forêt.','Voici la dernière page.'],
+ es:['El primer capítulo.','¿Cómo estás hoy?','Aquí termina la historia.'],
+ ru:['Первая страница книги.','Солнце светит над рекой.','Здесь заканчивается рассказ.'],
+ ar:['بداية الكتاب','يقرأ الطالب الكتاب','نهاية القصة'],
+ zh:['第一章','春天来了。','故事结束了。'],
  en:['Beginning — office, affinity & café.','Middle: “A quick test” 123.','The final line ends here.'],
  te:['ప్రారంభం తెలుగు భాష అందమైనది.','విద్యార్థులు పుస్తకాలు చదువుతున్నారు.','చివరి వాక్యం ఇక్కడ ముగుస్తుంది.'],
  sa:['आरम्भः संस्कृतभाषा सुन्दरी अस्ति।','विद्यार्थिनः पुस्तकानि पठन्ति।','अत्र अन्तिमं वाक्यं समाप्तम्।']}
@@ -24,7 +29,7 @@ const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  for(const [lang,lines] of Object.entries(cases)){
  const page=await browser.newPage()
- await page.setContent('<style>section{break-after:page;font:20px "Nirmala UI";padding:45px}</style>'+lines.map(s=>'<section lang="'+lang+'">'+s+'</section>').join(''))
+ await page.setContent('<style>section{break-after:page;font:20px '+({ar:'Arial',zh:'"Microsoft YaHei"',ru:'Arial'}[lang]||'"Nirmala UI"')+';padding:45px}</style>'+lines.map(s=>'<section dir="auto" lang="'+lang+'">'+s+'</section>').join(''))
  await page.pdf({path:lang+'.pdf',format:'A4'})
  await page.close()
  for(const [mode,font] of [['text'],['docs','Calibri'],['docs','Arial'],['docs','Nirmala UI'],['split']]){
@@ -38,7 +43,7 @@ const errors=[]
  if(!await p.locator('[download]').count())throw Error(lang+mode+await p.innerText('output'))
  const [d]=await Promise.all([p.waitForEvent('download'),p.click('[download]')])
  await d.saveAs((font||'')+d.suggestedFilename())
- if(mode==='text' && fs.readFileSync(lang+'.txt','utf8')!==lines.join('\n\n')) throw Error('Text mismatch '+lang)
+ if(mode==='text' && fs.readFileSync(lang+'.txt','utf8')!==lines.join('\n\n')) throw Error('Text mismatch '+lang+' '+fs.readFileSync(lang+'.txt','utf8'))
  }
  console.log(lang,'website conversions passed')
  }

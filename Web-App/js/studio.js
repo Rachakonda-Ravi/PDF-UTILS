@@ -1,5 +1,6 @@
 import {extract, parts, wordFile} from './text.js'
 
+import {pageTools,settings,runPages} from './pages.js'
 const tools = {
   split:['Cut','Split by words','Create smaller, text-only PDFs with a word limit you choose.','PDF'],
   merge:['+','Merge PDFs','Combine documents in your preferred order.','PDF','pdf-merge'],
@@ -8,6 +9,7 @@ const tools = {
   epub:['E','EPUB to PDF','Set type, page size and bookmarks for your books.','Convert','epub-to-pdf'],
   count:['#','Count words','Check page totals and find pages without text.','PDF'],
   text:['T','PDF to text','Save the text of a document as UTF-8.','Convert'],
+  ...pageTools,
   scan:['≡','List subfolders','Save direct subfolder paths to subfolders.txt.','Organize'],
   rename:['Aa','Rename by prefix','Preview new file or folder names and save a ZIP.','Organize'],
   fiction:['§','Download fiction','Open a FanFiction.net story in FicHub or get a work from AO3.','Reading'],
@@ -119,13 +121,13 @@ function route(){
   const [,title,info]=tools[mode]
   const folder=['rename','scan'].includes(mode)
   const extras={
-    docs:'<label>Word font<select id="face"><option>Calibri</option><option>Arial</option><option>Times New Roman</option><option>Nirmala UI</option><option value="">Word default</option></select></label><p>Common fonts use Nirmala UI for Telugu and Devanagari. Choose Word default for system fallback. Font changes require readable Unicode text.</p><label><input style="width:auto;display:inline" type="checkbox" id="headings"> Add document and page headings</label>',
-    split:'<label>Words per part<input id="limit" type="number" required min="1" value="250000"></label><p>Reflows extracted words. Original layout, images and formatting are omitted. AI limits vary by model. Remove blank pages or run OCR on scans first.</p><label>Optional TrueType font for other alphabets<input type="file" id="font" accept=".ttf"></label>',
+    docs:'<label>Word font<select id="face"><option>Calibri</option><option>Arial</option><option>Times New Roman</option><option>Nirmala UI</option><option value="">Word default</option></select></label><p>Common fonts use Nirmala UI for Indic text, Arial for Arabic and Microsoft YaHei for Chinese. Choose Word default for system fallback. Font changes require readable Unicode text.</p><label><input style="width:auto;display:inline" type="checkbox" id="headings"> Add document and page headings</label>',
+    split:'<label>Words per part<input id="limit" type="number" required min="1" value="250000"></label><p>Reflows extracted words. Original layout, images and formatting are omitted. AI limits vary by model. Counts use spaces, so continuous Chinese text may count as one word. For those files, try <a href="#divide">Split by pages</a>. Remove blank pages or run OCR on scans first.</p><label>Optional TrueType font for other alphabets<input type="file" id="font" accept=".ttf"></label>',
     rename:'<label>Change direct children<select id="kind"><option>Folders</option><option>Files</option></select></label><label>Current prefix<input id="from" placeholder="Leave empty to prepend"></label><label>Replacement<input id="to"></label>',
     community:'<p>Open <a target="_blank" rel="noopener" href="https://www.fanfiction.net/community/House-of-Ignis/135049/99/0/1/0/0/0/0/">House of Ignis ↗</a> or <a target="_blank" rel="noopener" href="https://www.fanfiction.net/community/House-of-Peverell/134875/99/0/1/0/0/0/0/">House of Peverell ↗</a>. Select all on a listing page, copy, then paste below. Repeat for the next page or select saved HTML files. Titles link to exact IDs.</p><label>Paste listings or story URLs<textarea id="paste" rows="5" style="width:100%"></textarea></label><p>Review one work at a time.</p>',
     fiction:'<label>Story URL<input required type="url" id="url" placeholder="https://www.fanfiction.net/s/…"></label><p>Use the provider’s download menu to choose a format. Availability depends on the work. <a href="#community">Build a community queue</a></p>'
   }
-  desk.innerHTML='<form class="panel"><a href="./">← All tools</a><h1>'+title+'</h1><p>'+info+'</p>'+(extras[mode]||'')+
+  desk.innerHTML='<form class="panel"><a href="./">← All tools</a><h1>'+title+'</h1><p>'+info+'</p>'+(Object.hasOwn(pageTools,mode)?settings(mode):extras[mode]||'')+
     (folder?'<p>Browser access uses relative paths and omits empty folders. Originals remain unchanged.</p>':'')+
     (mode==='fiction'?'':'<label>'+(folder?'Folder':mode==='community'?'Saved pages':'PDF document')+'<input required id="files" type="file" '+(folder?'webkitdirectory multiple':mode==='community'?'multiple accept=".html,.htm"':'accept=".pdf"')+'></label>')+
     '<button class="primary">'+({fiction:'Get download link',rename:'Preview changes',community:'Build queue'}[mode]||title)+'</button><output id="result" aria-live="polite"></output></form>'
@@ -160,6 +162,7 @@ function route(){
     for(const input of form.elements) input.disabled=true
     out.textContent='Working…'
     try{
+      if(Object.hasOwn(pageTools,mode)) return await runPages(mode,files[0],form,out,save)
       if(folder) return await folderTask(mode,files,out)
       if(mode==='fiction'||mode==='community'){
         const links=new Set()

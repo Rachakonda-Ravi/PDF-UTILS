@@ -2,6 +2,10 @@
 
 A document workshop for the browser and Python. The original C image converters remain in [C](C/README.md).
 
+The interface follows your system light or dark appearance, including changes while the page is open. Language support concerns document text. The interface remains in English.
+
+Page operations use 1-based ranges without duplicates. These edits can invalidate signatures or discard document-level metadata and navigation. Removing a page is not secure redaction. The word splitter counts whitespace-separated tokens. For unspaced Chinese use page splitting for predictable boundaries. Arabic Word paragraphs use right-to-left direction and Arial, and Chinese uses Microsoft YaHei where available.
+
 ## Start locally
 
 Use Python 3.11 or newer from the repository root. Install into a virtual environment.
@@ -15,7 +19,7 @@ Open [the local workshop](http://127.0.0.1:8765/). The local server adds individ
 
 ## Utility audit
 
-Before this change, three of six Python utilities had dedicated browser pages. All six now have browser workflows. Five additional tools share the Python CLI in [pdf_tools.py](Python/pdf_tools.py).
+Before this change, three of six Python utilities had dedicated browser pages. All six now have browser workflows. Ten additional tools share the Python CLI in [pdf_tools.py](Python/pdf_tools.py).
 
 | Tool | Python entry in Python/ | Web behavior |
 |---|---|---|
@@ -25,6 +29,11 @@ Before this change, three of six Python utilities had dedicated browser pages. A
 | PDF to Word | pdf-to-docs.py | DOCX with page headings and page breaks |
 | List subfolders | Folders_Scan.py | Comma-separated relative paths to visible direct subfolders |
 | Rename by prefix | Folders_Rename.py | Preview and download a renamed ZIP copy of direct files or directories |
+| Extract and reorder | page_tools.py extract | Page ranges in the requested order |
+| Remove pages | page_tools.py remove | Save a new document without selected pages |
+| Rotate pages | page_tools.py rotate | Turn selected pages clockwise |
+| Split by pages | page_tools.py divide | Group pages in a ZIP with original layout |
+| PDF to PNG | page_tools.py png | One image per selected page at 2× scale |
 | Split by words | pdf_tools.py split | Numbered text-only PDFs in a ZIP |
 | Count words | pdf_tools.py count | Page and word totals, blank-page warnings |
 | PDF to text | pdf_tools.py text | Plain UTF-8 text |
@@ -36,6 +45,11 @@ Browser folder selection omits empty directories and hides absolute paths. Choos
 ## Examples
 
 ```sh
+python Python/page_tools.py extract book.pdf --pages 3-1,5
+python Python/page_tools.py remove book.pdf --pages 2,4-6
+python Python/page_tools.py rotate book.pdf --pages 1-3 --degrees 90
+python Python/page_tools.py divide book.pdf --step 20
+python Python/page_tools.py png book.pdf --pages 1,4
 python Python/pdf_tools.py split book.pdf
 python Python/pdf_tools.py split book.pdf -n 50000 -o smaller.zip --font reader.ttf
 python Python/pdf_tools.py count book.pdf
@@ -60,7 +74,7 @@ Browser dependencies are bundled. PDF.js 5.4.624 uses the [Apache license](Web-A
 
 PDF to Word and plain text support readable Unicode. For Chromium Identity-H PDFs, the converters use ActualText spans when possible to preserve logical Indic character order. In Word choose Calibri, Arial, Times New Roman, Nirmala UI or the application default. Common fonts use Nirmala UI for complex scripts when installed. Page headings are optional. This does not translate text or restore missing character maps.
 
-The splitter selects bundled Noto Sans Telugu or Devanagari for those scripts and uses shaped page images with a searchable Unicode layer. For mixed alphabets, supply a font covering every character. Fonts are distributed under [OFL](Web-App/assets/Noto-license.txt). Verify unfamiliar PDFs, especially older non-Unicode fonts, unusual reading orders, combined scripts and scans.
+The splitter selects bundled Noto Sans Telugu, Devanagari, Arabic or [Simplified Chinese](Web-App/assets/SC-license.txt) for those scripts and uses shaped page images with a searchable Unicode layer. For mixed alphabets, supply a font covering every character. Fonts are distributed under [OFL](Web-App/assets/Noto-license.txt). Verify unfamiliar PDFs, especially older non-Unicode fonts, unusual reading orders, combined scripts and scans.
 
 ### Repeat the multilingual tests
 
@@ -69,6 +83,8 @@ From the root, with Chrome, Nirmala UI, Node, playwright-core and Python require
 ~~~sh
 node ../tests/languages.cjs
 python ../tests/verify.py
+node ../tests/pages.cjs
+python ../tests/pages.py
 ~~~
 
-These tests generate three three-page PDFs in Chrome, compare all page strings, inspect the actual Word runs and font fields, verify text copied out of the split archives and exercise pasted community links. The scratch folder receives all test documents.
+These tests generate eight three-page PDFs (English, French, Spanish, Russian, Arabic, Simplified Chinese, Telugu and Sanskrit) in Chrome, compare all page strings, inspect the actual Word runs and font fields, verify text copied out of the split archives and exercise pasted community links. The scratch folder receives all test documents.

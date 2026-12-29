@@ -30,6 +30,8 @@ def render(words, font_path=FONT):
     import pymupdf
     sample = " ".join(words)
     script = ("Telugu" if re.search(r"[\u0c00-\u0c7f]", sample) else
+              "Arabic" if re.search(r"[\u0600-\u06ff]", sample) else
+              "Chinese" if re.search(r"[\u3400-\u9fff]", sample) else
               "Devanagari" if re.search(r"[\u0900-\u097f]", sample) else None)
     if script and font_path == FONT:
         font_path = FONT.with_name(script + ".ttf")
@@ -50,16 +52,33 @@ def render(words, font_path=FONT):
             css = ("@font-face{font-family:Reader;src:url(reader.ttf)}"
                    "*{font-family:Reader;font-size:11pt;margin:0;line-height:1.5}")
             archive = pymupdf.Archive((font_path.read_bytes(), "reader.ttf"))
-            pg.insert_htmlbox(pg.rect, escape(line), css=css, archive=archive)
+            html = '<div dir="rtl">'+escape(line)+'</div>' if script=="Arabic" else escape(line)
+            pg.insert_htmlbox(pg.rect, html, css=css, archive=archive)
             image = pg.get_pixmap(matrix=pymupdf.Matrix(2, 2))
             doc.drawImage(ImageReader(BytesIO(image.tobytes("png"))), 56, y-7, 485, 23)
         obj = doc.beginText(56, y)
         obj.setFont(font_name, 11)
         obj.setTextRenderMode(3)
-        obj.textOut(line)
+        obj.textOut(line[::-1] if script=="Arabic" else line)
         doc.drawText(obj)
 
-    for word in [*words, None]:
+    def wrap(tokens):
+        for token in tokens:
+            if script != "Chinese" or pdfmetrics.stringWidth(token, font_name, 11) <= 483:
+                yield token
+                continue
+            yield None
+            chunk = ""
+            for char in token:
+                if pdfmetrics.stringWidth(chunk+char, font_name, 11) > 483:
+                    yield chunk
+                    yield None
+                    chunk = ""
+                chunk += char
+            yield chunk
+        yield None
+
+    for word in wrap(words):
         size = pdfmetrics.stringWidth(word or "", font_name, 11)
         if word and any(ord(c) not in font.face.charWidths for c in word):
             raise ValueError("Unsupported character. Supply a matching --font TTF.")
@@ -71,6 +90,8 @@ def render(words, font_path=FONT):
                 y = 782
             draw(" ".join(line), y)
             line, width, y = [], 0, y - (23 if script else 17)
+        if word is None:
+            continue
         line.append(word)
         width += size + pdfmetrics.stringWidth(" ", font_name, 11)
     doc.save()
