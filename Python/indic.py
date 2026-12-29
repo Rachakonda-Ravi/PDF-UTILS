@@ -5,6 +5,7 @@ import re
 def logical(page):
     from pypdf._cmap import get_encoding
 
+    reverse = None
     spans = []
     result = []
     baseline = None
@@ -16,6 +17,11 @@ def logical(page):
             if spans or "/ActualText" not in args[1]:
                 return None
             spans.append(str(args[1]["/ActualText"]))
+        elif op == b"BMC" and args[0] == "/ReversedChars":
+            reverse = len(result)
+        elif op == b"EMC" and not spans and reverse is not None:
+            result[reverse:] = reversed(result[reverse:])
+            reverse = None
         elif op == b"EMC":
             result.append(spans.pop())
         elif op == b"Tf":
@@ -40,7 +46,7 @@ def logical(page):
 
 def read_page(page):
     text = page.extract_text() or ""
-    if re.search(r"[\x00\u0900-\u097f\u0c00-\u0c7f]", text):
+    if re.search(r"[\x00\u0600-\u06ff\ufb50-\ufeff\u0900-\u097f\u0c00-\u0c7f]", text):
         if b"/ActualText" in page.get_contents().get_data():
             try:
                 text = logical(page) or text

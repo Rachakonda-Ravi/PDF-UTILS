@@ -3,6 +3,7 @@ import re
 from pypdf import PdfReader
 from docx import Document
 from docx.oxml.ns import qn
+from docx.oxml import OxmlElement
 from indic import read_page
 
 def clean_text(text):
@@ -51,9 +52,13 @@ def convert_pdf_to_doc():
         
         if cleaned_text.strip():
             run = doc.add_paragraph().add_run(cleaned_text)
+            arabic = re.search(r"[\u0600-\u06ff]",cleaned_text)
+            if re.match(r"^\W*[\u0600-\u06ff]",cleaned_text):
+                run._r.getparent().get_or_add_pPr().append(OxmlElement("w:bidi"))
             if face.lower() != "default":
                 run.font.name = face
-                run._element.rPr.rFonts.set(qn("w:cs"), "Nirmala UI")
+                run._element.rPr.rFonts.set(qn("w:cs"), "Arial" if arabic else "Nirmala UI")
+                run._element.rPr.rFonts.set(qn("w:eastAsia"), "Microsoft YaHei")
         else:
             doc.add_paragraph("[No readable text found on this page]")
             

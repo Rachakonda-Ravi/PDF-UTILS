@@ -22,8 +22,12 @@ for lang,lines in json.loads(Path('cases.json').read_text(encoding='utf8')).item
             for p in doc.paragraphs:
                 if p.text:
                     run=p.runs[0]
+                    if lang=='ar':
+                        assert p._p.pPr.find(qn('w:bidi')) is not None
+                    if lang=='zh':
+                        assert run._r.rPr.rFonts.get(qn('w:eastAsia'))=='Microsoft YaHei'
                     assert run.font.name==('Arial' if face=='python' else face)
-                    assert run._r.rPr.rFonts.get(qn('w:cs'))=='Nirmala UI'
+                    assert run._r.rPr.rFonts.get(qn('w:cs'))==('Arial' if lang=='ar' else 'Nirmala UI')
         target=Path(temp)/'parts.zip'
         pdf_tools.split(lines,5,target)
         for j,path in enumerate([lang+'.parts.zip',target]):
@@ -34,7 +38,7 @@ for lang,lines in json.loads(Path('cases.json').read_text(encoding='utf8')).item
                     words=' '.join(p.get_text() for p in pdf).split()
                     assert 0<len(words)<=5
                     result+=words
-                    if not i and lang!='en':
+                    if not i and lang in ('sa','te'):
                         pix=pdf[0].get_pixmap(matrix=pymupdf.Matrix(2,2),clip=pymupdf.Rect(50,44,430,79))
                         canvas.paste(Image.frombytes('RGB',(pix.width,pix.height),pix.samples),(0,70*(2*(lang=='sa')+j)))
                 assert result==' '.join(lines).split(),(lang,result)

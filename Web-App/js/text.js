@@ -11,7 +11,7 @@ export async function extract(file,out){
       const page=await doc.getPage(i)
       const {items}=await page.getTextContent({disableNormalization:true})
       let value=items.map(item=>item.str+(item.hasEOL?'\n':'')).join('')
-      if(/[\u0900-\u097f\u0c00-\u0c7f\u0000]/.test(value)){
+      if(/[\u0600-\u06ff\ufb50-\ufeff\u0900-\u097f\u0c00-\u0c7f\u0000]/.test(value)){
         try{
           source??=await PDFLib.PDFDocument.load(await file.arrayBuffer())
           value=logicalText(source.getPage(i-1))??value
@@ -27,12 +27,14 @@ export async function extract(file,out){
 
 export async function parts(words,n,fontFile,out){
   if(!Number.isInteger(n)||n<1||Math.ceil(words.length/n)>5000) throw Error('Use a positive whole number producing at most 5,000 parts.')
-  const language=words.some(w=>/[\u0c00-\u0c7f]/.test(w))?'Telugu':words.some(w=>/[\u0900-\u097f]/.test(w))?'Devanagari':'Lato'
+  const language=words.some(w=>/[\u0c00-\u0c7f]/.test(w))?'Telugu':words.some(w=>/[\u0900-\u097f]/.test(w))?'Devanagari':
+    words.some(w=>/[\u0600-\u06ff]/.test(w))?'Arabic':
+    words.some(w=>/[\u3400-\u9fff]/.test(w))?'Chinese':'Lato'
   const bytes=fontFile?await fontFile.arrayBuffer():await (await fetch(new URL('../assets/'+language+'.ttf',import.meta.url))).arrayBuffer()
   const zip=new JSZip()
-  const indic=language!=='Lato'
+  const shaped=language!=='Lato'
   let ctx,face
-  if(indic){
+  if(shaped){
     face=new FontFace('Reader'+crypto.randomUUID().replaceAll('-',''),bytes)
     await face.load()
     document.fonts.add(face)
@@ -42,13 +44,14 @@ export async function parts(words,n,fontFile,out){
     ctx=canvas.getContext('2d')
     ctx.scale(2,2)
     ctx.font='11px '+face.family
+    if(language==='Arabic') ctx.direction='rtl'
   }
   try{
   for(let i=0;i<words.length;i+=n){
     const doc=await PDFLib.PDFDocument.create()
     // Canvas performs Indic shaping. The invisible layer maps the original
     // logical characters directly, avoiding reordered glyph extraction.
-    doc.registerFontkit(!indic?fontkit:{create(data){
+    doc.registerFontkit(!shaped?fontkit:{create(data){
       const base=fontkit.create(data)
       return new Proxy(base,{get(target,key){
         if(key==='layout') return text=>({glyphs:target.glyphsForString(text)})
@@ -68,9 +71,9 @@ export async function parts(words,n,fontFile,out){
     async function flush(){
       if(y<56){await paint();page=doc.addPage([595,842]);y=782}
       const text=line.join(' ')
-      if(ctx) ctx.fillText(text,56,842-y)
-      page.drawText(text,{font,size:11,x:56,y,opacity:indic?0:1})
-      y-=indic?21:17
+      if(ctx) ctx.fillText(text,language==='Arabic'?539:56,842-y)
+      page.drawText(language==='Arabic'?[...text].reverse().join(''):text,{font,size:11,x:56,y,opacity:shaped?0:1})
+      y-=shaped?21:17
       line=[];width=0
     }
     for(let j=i;j<Math.min(i+n,words.length);j++){
@@ -84,6 +87,21 @@ export async function parts(words,n,fontFile,out){
         widths.set(word,Math.max(ctx?.measureText(word).width||0,font.widthOfTextAtSize(word,11)))
       }
       const w=widths.get(word)
+      if(w>483 && language==='Chinese'){
+        if(line.length) await flush()
+        let chunk=''
+        for(const char of word){
+          if(chunk && Math.max(ctx.measureText(chunk+char).width,font.widthOfTextAtSize(chunk+char,11))>483){
+            line=[chunk]
+            await flush()
+            chunk=''
+          }
+          chunk+=char
+        }
+        line=[chunk]
+        width=Math.max(ctx.measureText(chunk).width,font.widthOfTextAtSize(chunk,11))+space
+        continue
+      }
       if(w>483) throw Error('A word exceeds the page width. Export plain text instead.')
       if(width+w>483) await flush()
       line.push(word)
@@ -104,9 +122,11 @@ export async function wordFile(name,pages,font='Calibri',headings=true){
   zip.file('_rels/.rels','<Relationships xmlns="'+ns+'package/2006/relationships"><Relationship Id="rId1" Type="'+ns+'officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
   function paragraph(text,size){
     const safe=text.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-    const face=font?'<w:rFonts w:ascii="'+font+'" w:hAnsi="'+font+'" w:cs="Nirmala UI"/>':''
+    const rtl=/^[^\p{L}]*[\u0600-\u06ff]/u.test(text)
+    const complex=/[\u0600-\u06ff]/.test(text)?'Arial':'Nirmala UI'
+    const face=font?'<w:rFonts w:ascii="'+font+'" w:hAnsi="'+font+'" w:eastAsia="Microsoft YaHei" w:cs="'+complex+'"/>':''
     const props='<w:rPr>'+face+(size?'<w:b/><w:sz w:val="'+size+'"/><w:szCs w:val="'+size+'"/>':'')+'</w:rPr>'
-    return '<w:p><w:r>'+props+'<w:t xml:space="preserve">'+safe.replace(/\r?\n/g,'</w:t><w:br/><w:t xml:space="preserve">')+'</w:t></w:r></w:p>'
+    return '<w:p>'+(rtl?'<w:pPr><w:bidi/></w:pPr>':'')+'<w:r>'+props+'<w:t xml:space="preserve">'+safe.replace(/\r?\n/g,'</w:t><w:br/><w:t xml:space="preserve">')+'</w:t></w:r></w:p>'
   }
   const body=pages.map((text,i)=>(headings?paragraph('Page '+(i+1),28):'')+paragraph(text||'[No readable text found on this page]')).join('<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
   zip.file('word/document.xml','<w:document xmlns:w="'+ns+'wordprocessingml/2006/main"><w:body>'+(headings?paragraph(name,40):'')+body+'</w:body></w:document>')
