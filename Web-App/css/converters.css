@@ -1,0 +1,20 @@
+.studio main>section{margin:26px 0}
+.studio main>section:first-child{background:#123f40;color:white;padding:32px 5%;border-radius:22px}
+.studio h1 span,.badge{color:#baf2c9}
+.studio section[class$="-layout"],.info-cards{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.studio :is(section,div)[class*="-card"]:not(.info-cards),.batch{background:white;border:1px solid var(--rule);border-radius:18px;padding:22px;min-width:0;overflow-wrap:anywhere}
+.studio h2{font:normal 26px Georgia;margin:8px 0}
+.studio .upload-card>div{padding:34px 12px;border:2px dashed #96bab1;text-align:center;border-radius:14px;background:#f2f9f5}
+.upload-icon{font-size:36px}
+.input-group,.option-box label,.input-hint,.batch label{display:block;margin:12px 0}
+.input-group :is(input,select),.batch input{display:block;width:100%;margin-top:5px}
+.studio :is(.upload-button,.create-button,.merge-button,.epub-button){background:#00675b;color:white;padding:12px 22px;display:block;width:fit-content;border-radius:10px;margin:16px auto;cursor:pointer}
+:is(#pdfInput,#imageInput,#epubInput){display:none}
+.info-cards{grid-template-columns:repeat(3,1fr)}
+.image-item,.pdf-item,.epub-item,.report-item{padding:12px;border-bottom:1px solid var(--rule);cursor:grab;overflow-wrap:anywhere}
+.epub-progress-bar{height:5px;background:var(--pine)}
+.toast-container{position:fixed;bottom:16px;right:16px;z-index:4}
+.toast{background:#123f40;color:white;padding:14px;border-radius:10px}
+.batch summary{cursor:pointer;color:var(--pine)}
+.batch output{display:block;white-space:pre-wrap}
+@media(max-width:760px){.studio section[class$="-layout"],.info-cards{grid-template-columns:100%}}

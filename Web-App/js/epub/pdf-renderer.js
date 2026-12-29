@@ -1206,7 +1206,7 @@ async function convertEPUBtoPDF(book, options, onProgress)
 
     const title = (options.title || book.title || "").trim();
 
-    const author = (options.author || book.author || "").trim();
+    const author = options.omitAuthor ? "" : (options.author || book.author || "").trim();
 
     if(title)
     {

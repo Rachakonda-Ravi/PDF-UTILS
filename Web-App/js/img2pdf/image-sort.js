@@ -254,6 +254,7 @@ function updateImageOrder()
 
         selectedImages =
             imageOrder;
+        items.forEach((item,index)=>{item.dataset.index=index; item.textContent=(index+1)+". "+imageOrder[index].name;});
 
 
     }

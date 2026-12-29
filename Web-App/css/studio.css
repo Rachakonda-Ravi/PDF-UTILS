@@ -1,0 +1,43 @@
+@font-face{font-family:Lato;src:url(../assets/Lato.ttf)}
+*{box-sizing:border-box}
+:root{--ink:#162f32;--pine:#00675b;--rule:#d8dfdb;--paper:#f7f8f4}
+body.studio{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Lato,Arial,sans-serif}
+.studio :is(nav,main,footer){width:min(1120px,92%);margin:auto}
+.studio header{background:white;border-bottom:1px solid var(--rule)}
+.studio nav,.toolbar{display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding:18px 0}
+.studio a{color:var(--pine);text-underline-offset:4px}
+.studio nav a,.studio .tile{text-decoration:none;color:var(--ink)}
+.studio a:hover{color:var(--pine)}
+.studio .brand{font:bold 23px Georgia;margin-right:auto}
+.brand b,.symbol{display:inline-grid;place-items:center;background:var(--pine);color:white;border-radius:11px;width:40px;height:40px}
+.hero{position:relative;overflow:hidden;background:#123f40;color:white;border-radius:26px;padding:44px 5%;margin:32px 0 20px}
+.hero p{max-width:60%;color:#d9ebe4;margin:14px 0 0}
+.hero small,.kicker{letter-spacing:.16em;font:bold 12px Lato;color:#a8e9c1;text-transform:uppercase}
+.studio h1{font:normal clamp(38px,5vw,68px)/1.05 Georgia;margin:16px 0;letter-spacing:-.04em}
+.hero em{color:#baf2c9}
+.hero svg{position:absolute;right:1%;top:0;height:100%;width:36%}
+.toolbar{gap:10px}
+.studio :is(input,select,button,.action){border:1px solid #b7c6c2;padding:12px 16px;background:white;color:var(--ink);border-radius:10px;font:inherit;max-width:100%}
+.studio button,.studio .action{cursor:pointer;text-decoration:none;display:inline-block}
+.studio :is(button:hover,.action,button.active,.primary){background:var(--pine);color:white;border-color:var(--pine)}
+.studio button:disabled{opacity:.55;cursor:progress}
+.toolbar input{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px}
+.tile,.panel{background:white;border:1px solid var(--rule);padding:26px;border-radius:18px}
+.tile{transition:.2s;position:relative}
+.tile:hover{transform:translateY(-3px);box-shadow:0 8px 22px #143f4012;border-color:#78b4a6}
+.tile:after{content:'↗';position:absolute;right:24px;top:24px;color:#627d79;font-size:21px}
+.symbol{width:48px;height:48px;background:#dcf3e7;color:#04614e;font:bold 19px Georgia}
+.tile[data-cat=Convert] .symbol{background:#ede7ff;color:#6447ac}
+.tile[data-cat=Organize] .symbol{background:#ffead6;color:#974410}
+.tile[data-cat=Reading] .symbol{background:#deedff;color:#265a94}
+.tile h2{margin:18px 0 5px;font:normal 25px Georgia}
+.tile p,.panel p,.studio footer{color:#526767;margin:0}
+.studio footer{padding:36px 0;font-size:14px}
+.panel{max-width:780px;margin:32px auto;overflow-wrap:anywhere}
+.panel label,.panel output,.panel .action,.panel details{display:block;margin:18px 0}
+.panel :is(input,select){display:block;width:100%;margin-top:6px;background:#f7faf8}
+.panel input[type=file]{padding:25px 12px;border:2px dashed #91b6a9}
+.panel output{white-space:pre-wrap;max-height:360px;overflow:auto}
+.panel .action{width:fit-content}
+@media(max-width:730px){.hero svg{display:none}.hero p{max-width:none}.studio nav{gap:12px;font-size:14px}.studio .brand{width:100%}.toolbar input{width:100%}.toolbar button{padding:8px 10px;font-size:14px}.panel{padding:18px}}

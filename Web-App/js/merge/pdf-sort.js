@@ -270,6 +270,7 @@ function updatePDFOrder()
 
         selectedPDFs =
             pdfOrder;
+        items.forEach((item,index)=>{item.dataset.index=index; item.textContent=(index+1)+". "+pdfOrder[index].name;});
 
 
     }

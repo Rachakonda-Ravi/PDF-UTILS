@@ -270,6 +270,12 @@ async function addImagePage(
 
 
 
+    if(document.getElementById("a4")?.checked){
+        const w=595.28, h=841.89;
+        const size=resizeImageToPage(image.width,image.height,w,h);
+        pdfDoc.addPage([w,h]).drawImage(image,{...size,x:(w-size.width)/2,y:(h-size.height)/2});
+        return;
+    }
     const width =
         image.width;
 
