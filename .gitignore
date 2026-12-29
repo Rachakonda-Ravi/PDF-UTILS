@@ -26,3 +26,4 @@
 # Allow only Python files and markdown files
 !Python/**/*.py
 !Python/**/*.md
+!Python/requirements.txt

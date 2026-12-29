@@ -326,15 +326,8 @@ function showImages()
 
 
 
-            item.innerHTML =
-            `
-            <span>
-            ${index+1}
-            </span>
-
-            ${image.name}
-
-            `;
+            item.dataset.index = index;
+            item.textContent = (index+1) + ". " + image.name;
 
 
 
@@ -353,6 +346,7 @@ function showImages()
 
     if(area)
         area.style.display="block";
+    if (!Sortable.get(list)) enableImageSorting();
 
 
 

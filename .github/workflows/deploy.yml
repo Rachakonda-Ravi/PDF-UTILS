@@ -1,4 +1,4 @@
-name: Deploy IMG-PDF Web App
+name: Deploy PDF Utils Web App
 
 on:
   push:

@@ -419,6 +419,7 @@ function readEPUBOptions()
         fontSize: Number(value("fontSize").value) || 11,
 
         author: value("authorName").value.trim(),
+        omitAuthor: value("omitAuthor").checked,
 
         bookmarks: value("bookmarkOption").checked,
 

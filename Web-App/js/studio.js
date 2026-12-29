@@ -1,0 +1,181 @@
+import {extract, parts, wordFile} from './text.js'
+
+const tools = {
+  split:['Cut','Split by words','Create smaller, text-only PDFs with a word limit you choose.','PDF'],
+  merge:['+','Merge PDFs','Combine documents in your preferred order.','PDF','pdf-merge'],
+  docs:['W','PDF to Word','Turn page text into an editable DOCX.','Convert'],
+  images:['▧','Images to PDF','Arrange pictures or convert entire folders.','Convert','img-to-pdf'],
+  epub:['E','EPUB to PDF','Set type, page size and bookmarks for your books.','Convert','epub-to-pdf'],
+  count:['#','Count words','Check page totals and find pages without text.','PDF'],
+  text:['T','PDF to text','Save the text of a document as UTF-8.','Convert'],
+  scan:['≡','List subfolders','Save direct subfolder paths to subfolders.txt.','Organize'],
+  rename:['Aa','Rename by prefix','Preview new file or folder names and save a ZIP.','Organize'],
+  fiction:['§','Download fiction','Open a FanFiction.net story in FicHub or get a work from AO3.','Reading'],
+  community:['☷','Community queue','Collect unique story links from saved community pages.','Reading']
+}
+const desk = document.querySelector('#desk')
+const el = id => document.getElementById(id)
+function home(){
+  desk.innerHTML = '<section class="hero"><small>Document workshop</small><h1>Make room for<br><em>better reading.</em></h1><p>Split a long manuscript, bind chapters or tidy your library.<br>Free tools, no account required.</p><svg viewBox="0 0 360 300" aria-hidden="true"><circle cx="184" cy="150" r="135" fill="#205451"/><g transform="rotate(16 190 150)"><rect x="125" y="43" width="168" height="217" rx="12" fill="#ecaa78"/></g><g transform="rotate(-13 160 150)"><rect x="75" y="39" width="170" height="222" rx="10" fill="#f9f6e9"/><path d="M104 84h75M104 100h48" stroke="#175251" stroke-width="9"/><path d="M104 142h110m-110 16h110m-110 16h76m-76 30h110m-110 16h90" stroke="#9cb8af" stroke-width="5"/><path d="M192 39v76l15-14 15 14V39" fill="#59be93"/></g><path d="M302 43l6 23 22 6-22 6-6 23-6-23-22-6 22-6Z" fill="#baf2c9"/></svg></section><div class="toolbar"><input type="search" placeholder="Search tools…" aria-label="Search tools"></div><section class="grid"></section>'
+  const search=desk.querySelector('input'), grid=desk.querySelector('.grid')
+  let filter='All'
+  function show(){
+    grid.replaceChildren()
+    for(const [key,[icon,title,info,cat,page]] of Object.entries(tools)){
+      if(filter!=='All' && filter!==cat || !(title+' '+info).toLowerCase().includes(search.value.toLowerCase())) continue
+      const a=document.createElement('a')
+      a.className='tile'
+      a.href=page?'pages/'+page+'.html':'#'+key
+      a.dataset.cat=cat
+      a.innerHTML='<span class="symbol">'+icon+'</span><h2>'+title+'</h2><p>'+info+'</p>'
+      grid.append(a)
+    }
+    if(!grid.children.length) grid.textContent='No matching tools. Try another search or category.'
+  }
+  for(const name of ['All','PDF','Convert','Organize','Reading']){
+    const b=document.createElement('button')
+    b.textContent=name
+    b.classList.toggle('active',name===filter)
+    b.onclick=()=>{desk.querySelector('.active').classList.remove('active');b.classList.add('active');filter=name;show()}
+    search.before(b)
+  }
+  search.oninput=show
+  show()
+}
+
+function story(raw){
+  try{
+    const u=new URL(raw,'https://www.fanfiction.net/')
+    if(!/^https?:$/.test(u.protocol)) return
+    const ff=/^((www|m)\.)?fanfiction\.net$/.test(u.hostname)
+    const id=ff?u.pathname.match(/^\/s\/(\d+)(\/|$)/):/^(www\.)?archiveofourown\.org$/.test(u.hostname)&&u.pathname.match(/^\/works\/(\d+)(\/|$)/)
+    if(id) return (ff?'https://www.fanfiction.net/s/':'https://archiveofourown.org/works/')+id[1]
+  }catch{}
+}
+function save(out,data,name){
+  const a=document.createElement('a')
+  a.className='action'
+  a.download=name
+  a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]))
+  a.textContent='Download '+name
+  out.append(a)
+}
+function clear(out){
+  out.querySelectorAll('[download]').forEach(a=>URL.revokeObjectURL(a.href))
+  out.replaceChildren()
+}
+function folderTask(mode,files,out){
+  const names=new Map(), used=new Set(), zip=new JSZip()
+  const from=el('from')?.value, to=el('to')?.value
+  const folders=el('kind')?.value==='Folders'
+  if(to && /[\\/:*?"<>|]/.test(to)) throw Error('Invalid prefix.')
+  let root
+  for(const file of files){
+    const path=file.webkitRelativePath.split('/')
+    root=path.shift()
+    const name=path[0], dir=path.length>1
+    if(mode==='scan'){
+      if(dir) names.set(name,root+'/'+name)
+      continue
+    }
+    if(!names.has(name)){
+      const dest=dir===folders && name.startsWith(from)?to+name.slice(from.length):name
+      if(!dest||/[. ]$/.test(dest)||used.has(dest.toLowerCase())) throw Error('Invalid or duplicate name: '+dest)
+      used.add(dest.toLowerCase())
+      names.set(name,dest)
+    }
+    path[0]=names.get(name)
+    zip.file(path.join('/'),file)
+  }
+  if(mode==='scan'){
+    out.textContent=names.size+' visible subfolders\n'+[...names.values()].join('\n')
+    return save(out,[...names.values()].join(','),'subfolders.txt')
+  }
+  const changes=[...names].filter(([a,b])=>a!==b)
+  if(!changes.length) throw Error('No matching names would change.')
+  out.textContent=changes.map(pair=>pair.join(' → ')).join('\n')
+  return zip.generateAsync({type:'blob'}).then(blob=>save(out,blob,root+'-renamed.zip'))
+}
+
+function route(){
+  const mode=location.hash.slice(1)
+  if(el('result')) clear(el('result'))
+  window.scrollTo(0,0)
+  if(!Object.hasOwn(tools,mode)) return home()
+  const [,title,info]=tools[mode]
+  const folder=['rename','scan'].includes(mode)
+  const extras={
+    split:'<label>Words per part<input id="limit" type="number" required min="1" value="250000"></label><p>Reflows extracted words. Original layout, images and formatting are omitted. AI limits vary by model. Remove blank pages or run OCR on scans first.</p><label>Optional TrueType font for other alphabets<input type="file" id="font" accept=".ttf"></label>',
+    rename:'<label>Change direct children<select id="kind"><option>Folders</option><option>Files</option></select></label><label>Current prefix<input id="from" placeholder="Leave empty to prepend"></label><label>Replacement<input id="to"></label>',
+    community:'<p>Open <a target="_blank" rel="noopener" href="https://www.fanfiction.net/community/House-of-Ignis/135049/99/0/1/0/0/0/0/">House of Ignis ↗</a> or <a target="_blank" rel="noopener" href="https://www.fanfiction.net/community/House-of-Peverell/134875/99/0/1/0/0/0/0/">House of Peverell ↗</a>. Save each listing page as HTML and select them together. Review one work at a time.</p>',
+    fiction:'<label>Story URL<input required type="url" id="url" placeholder="https://www.fanfiction.net/s/…"></label><p>Use the provider’s download menu to choose a format. Availability depends on the work. <a href="#community">Build a community queue</a></p>'
+  }
+  desk.innerHTML='<form class="panel"><a href="./">← All tools</a><h1>'+title+'</h1><p>'+info+'</p>'+(extras[mode]||'')+
+    (folder?'<p>Browser access uses relative paths and omits empty folders. Originals remain unchanged.</p>':'')+
+    (mode==='fiction'?'':'<label>'+(folder?'Folder':mode==='community'?'Saved pages':'PDF document')+'<input required id="files" type="file" '+(folder?'webkitdirectory multiple':mode==='community'?'multiple accept=".html,.htm"':'accept=".pdf"')+'></label>')+
+    '<button class="primary">'+({fiction:'Get download link',rename:'Preview changes',community:'Build queue'}[mode]||title)+'</button><output id="result" aria-live="polite"></output></form>'
+  const form=desk.querySelector('form'), out=el('result')
+  if(mode==='fiction'){
+    const local=location.origin==='http://127.0.0.1:8765'
+    form.querySelector('button').insertAdjacentHTML('beforebegin',local?
+      '<label>Download format<select id="format"><option>epub</option><option>pdf</option></select></label>':
+      '<p>For direct downloads, run <code>python Python/serve.py</code> from the full repository.</p>')
+    if(local) form.querySelector('button').textContent='Request story'
+  }
+  form.oninput=()=>clear(out)
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    clear(out)
+    const files=Array.from(el('files')?.files||[])
+    for(const input of form.elements) input.disabled=true
+    out.textContent='Working…'
+    try{
+      if(folder) return await folderTask(mode,files,out)
+      if(mode==='fiction'||mode==='community'){
+        const links=new Set()
+        if(mode==='fiction') links.add(story(el('url').value))
+        for(const file of files){
+          const template=document.createElement('template')
+          template.innerHTML=await file.text()
+          template.content.querySelectorAll('a[href]').forEach(a=>links.add(story(a.getAttribute('href'))))
+        }
+        links.delete(undefined)
+        if(!links.size) throw Error('No valid story links found.')
+        out.textContent=links.size+' work(s)\n'
+        if(mode==='community') save(out,[...links].join('\n'),'stories.txt')
+        for(const link of links){
+          const a=document.createElement('a'), ff=link.includes('fanfiction.net')
+          a.href=ff?'https://fichub.net/?q='+encodeURIComponent(link):link
+          a.textContent=(ff?'Open in FicHub':'Open on AO3')+' · '+link.split('/').pop()+' ↗'
+          a.target='_blank';a.rel='noopener noreferrer'
+          out.append(a,'\n')
+          const format=form.querySelector('#format')?.value
+          if(format){
+            const response=await fetch('/story',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:link,format})})
+            if(response.ok) save(out,await response.blob(),'story-'+link.split('/').pop()+'.'+format)
+            else out.append('Direct download unavailable. Use the provider link above.')
+          }
+        }
+        return
+      }
+      const pages=await extract(files[0],out)
+      const name=files[0].name.replace(/\.pdf$/i,'')
+      const words=pages.join(' ').match(/\S+/gu)||[]
+      const empty=pages.flatMap((p,i)=>p.trim()?[]:[i+1])
+      const summary=words.length.toLocaleString()+' words · '+pages.length+' pages'+(empty.length?'\nNo text on pages '+empty.join(', '):'')
+      out.textContent=summary
+      if(mode==='text') save(out,pages.join('\n\n'),name+'.txt')
+      if(mode==='docs') save(out,await wordFile(name,pages),name+'.docx')
+      if(mode==='split'){
+        if(empty.length||!words.length) throw Error(summary+'\nCheck for blank pages or scans before splitting.')
+        const n=Number(form.querySelector('#limit').value)
+        const zip=await parts(words,n,form.querySelector('#font').files[0],out)
+        out.textContent=summary+' · '+Math.ceil(words.length/n)+' parts'
+        save(out,zip,name+'.parts.zip')
+      }
+    }catch(error){out.textContent=error.message}
+    finally{for(const input of form.elements) input.disabled=false}
+  }
+}
+window.addEventListener('hashchange',route)
+route()

@@ -148,26 +148,37 @@ async function mergePDFDocuments(
 
 
 
-    for(
-        const pdfFile of pdfFiles
-    )
-    {
-
-
-        await appendPDF(
-            mergedPDF,
-            pdfFile
-        );
-
-
+    const tree = [];
+    const toc = document.getElementById("tocOption")?.checked;
+    const offset = toc ? Math.ceil(pdfFiles.length / 36) : 0;
+    for (const file of pdfFiles) {
+        const page = mergedPDF.getPageCount();
+        await appendPDF(mergedPDF, file);
+        const y = mergedPDF.getPage(page).getHeight();
+        tree.push({title:file.name, children:[], dest:{page:page+offset,y}});
     }
-
-
-
-
-
-
-
+    if (toc) {
+        const font = await mergedPDF.embedFont(PDFLib.StandardFonts.Helvetica);
+        for (let i=0; i<offset; i++) {
+            const page = mergedPDF.insertPage(i,[595,842]);
+            page.drawText("Contents",{x:48,y:780,size:22,font});
+            tree.slice(i*36,i*36+36).forEach((item,row)=>{
+                const y=744-row*19;
+                const title=item.title.replace(/[^ -~]/g,"?").slice(0,44);
+                page.drawText(title,{x:48,y,size:10,font});
+                page.drawText(String(item.dest.page+1),{x:510,y,size:10,font});
+                const target=mergedPDF.getPage(item.dest.page-offset+i+1);
+                const link=mergedPDF.context.obj({
+                    Type:"Annot", Subtype:"Link", Rect:[45,y-3,550,y+13],
+                    Border:[0,0,0], Dest:[target.ref,PDFLib.PDFName.of("Fit")]
+                });
+                page.node.addAnnot(mergedPDF.context.register(link));
+            });
+        }
+    }
+    if (document.getElementById("bookmarkOption")?.checked) {
+        epubAddOutline(mergedPDF, tree, Infinity);
+    }
 
     const bytes =
         await mergedPDF.save();

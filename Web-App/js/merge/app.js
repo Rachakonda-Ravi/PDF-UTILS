@@ -411,18 +411,7 @@ function showPDFList()
 
 
 
-            item.innerHTML =
-            `
-
-            <span>
-            ${index+1}
-            </span>
-
-
-            📄 ${pdf.name}
-
-
-            `;
+            item.textContent = (index+1) + ". " + pdf.name;
 
 
 

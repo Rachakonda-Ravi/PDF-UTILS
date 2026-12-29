@@ -1,0 +1,7 @@
+beautifulsoup4
+Pillow
+pymupdf
+pypdf
+python-docx
+reportlab
+requests

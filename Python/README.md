@@ -1,8 +1,10 @@
-# IMG-PDF --- Image & PDF Utility Suite
+See the [current tool list and CLI examples](../README.md) for word splitting, text extraction, fiction and community queues. Install dependencies with python -m pip install -r Python/requirements.txt from the repository root.
+
+# PDF Utils --- Image & PDF Utility Suite
 
 A professional Python command-line toolkit for managing images and PDFs.
 
-**IMG-PDF** provides utilities to:
+**PDF Utils** provides utilities to:
 
 -   Convert JPG/JPEG/PNG images into high-quality PDF files
 -   Merge multiple PDFs with automatic Table of Contents and bookmarks
@@ -16,7 +18,7 @@ files are distributed through GitHub Releases:
 
 ### Repository:
 ```md 
-https://github.com/Rachakonda-Ravi/IMG-PDF/releases
+https://github.com/Rachakonda-Ravi/PDF Utils/releases
 ``` 
 
 ------------------------------------------------------------------------
@@ -306,7 +308,7 @@ pip install Pillow reportlab PyMuPDF
 
 After downloading release files:
 
-    IMG-PDF/
+    PDF Utils/
 
     ├── img2pdf.py
     ├── PDF_merge.py
