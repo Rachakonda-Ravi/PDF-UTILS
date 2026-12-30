@@ -1,7 +1,11 @@
 import {extract, parts, wordFile} from './text.js'
 
 import {pageTools,settings,runPages} from './pages.js'
+import {scan,controls} from './ocr.js'
+import {convertWord} from './docx.js'
 const tools = {
+  wordpdf:['W','Word to PDF','Reflow DOCX text with clickable heading bookmarks.','Convert'],
+  ocr:['Aa','Scan to text','Recognize printed pages in eight languages. Review and export TXT or Word.','Convert'],
   split:['Cut','Split by words','Create smaller, text-only PDFs with a word limit you choose.','PDF'],
   merge:['+','Merge PDFs','Combine documents in your preferred order.','PDF','pdf-merge'],
   docs:['W','PDF to Word','Turn page text into an editable DOCX.','Convert'],
@@ -54,11 +58,14 @@ function story(raw){
     if(id) return (ff?'https://www.fanfiction.net/s/':'https://archiveofourown.org/works/')+id[1]
   }catch{}
 }
+import {wordMime,facsimile} from './facsimile.js'
 function save(out,data,name){
   const a=document.createElement('a')
   a.className='action'
   a.download=name
-  a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]))
+  const mime=({docx:wordMime,txt:'text/plain;charset=utf-8',pdf:'application/pdf',zip:'application/zip'})[name.split('.').pop().toLowerCase()]
+  const blob=mime?new Blob([data],{type:mime}):data instanceof Blob?data:new Blob([data])
+  a.href=URL.createObjectURL(blob)
   a.textContent='Download '+name
   out.append(a)
 }
@@ -121,7 +128,10 @@ function route(){
   const [,title,info]=tools[mode]
   const folder=['rename','scan'].includes(mode)
   const extras={
-    docs:'<label>Word font<select id="face"><option>Calibri</option><option>Arial</option><option>Times New Roman</option><option>Nirmala UI</option><option value="">Word default</option></select></label><p>Common fonts use Nirmala UI for Indic text, Arial for Arabic and Microsoft YaHei for Chinese. Choose Word default for system fallback. Font changes require readable Unicode text.</p><label><input style="width:auto;display:inline" type="checkbox" id="headings"> Add document and page headings</label>',
+    ocr:controls,
+    wordpdf:'<p>Reflows paragraphs and headings. Images, page design and complex formatting are omitted. Use Word export for exact layout.</p>',
+    text:'<p>Plain text keeps reading order and line breaks. To keep images, colors and spacing, choose <a href="#docs">PDF to Word</a> and select Original pages. For scans use <a href="#ocr">Scan to text</a>.</p>',
+    docs:'<label>Word layout<select id="docMode"><option value="editable">Editable text and headings</option><option value="original">Original pages · images in Word</option></select></label><p>Editable text reflows. Original pages preserve the look, including illustrations, but the words are part of the image.</p><div id="editOptions"><label>Word font<select id="face"><option>Calibri</option><option>Arial</option><option>Times New Roman</option><option>Nirmala UI</option><option value="">Word default</option></select></label><p>Common fonts use Nirmala UI for Indic text, Arial for Arabic and Microsoft YaHei for Chinese. Choose Word default for system fallback. Font changes require readable Unicode text.</p><label><input style="width:auto;display:inline" type="checkbox" id="headings"> Add document and page headings</label></div>',
     split:'<label>Words per part<input id="limit" type="number" required min="1" value="250000"></label><p>Reflows extracted words. Original layout, images and formatting are omitted. AI limits vary by model. Counts use spaces, so continuous Chinese text may count as one word. For those files, try <a href="#divide">Split by pages</a>. Remove blank pages or run OCR on scans first.</p><label>Optional TrueType font for other alphabets<input type="file" id="font" accept=".ttf"></label>',
     rename:'<label>Change direct children<select id="kind"><option>Folders</option><option>Files</option></select></label><label>Current prefix<input id="from" placeholder="Leave empty to prepend"></label><label>Replacement<input id="to"></label>',
     community:'<p>Open <a target="_blank" rel="noopener" href="https://www.fanfiction.net/community/House-of-Ignis/135049/99/0/1/0/0/0/0/">House of Ignis ↗</a> or <a target="_blank" rel="noopener" href="https://www.fanfiction.net/community/House-of-Peverell/134875/99/0/1/0/0/0/0/">House of Peverell ↗</a>. Select all on a listing page, copy, then paste below. Repeat for the next page or select saved HTML files. Titles link to exact IDs.</p><label>Paste listings or story URLs<textarea id="paste" rows="5" style="width:100%"></textarea></label><p>Review one work at a time.</p>',
@@ -129,7 +139,7 @@ function route(){
   }
   desk.innerHTML='<form class="panel"><a href="./">← All tools</a><h1>'+title+'</h1><p>'+info+'</p>'+(Object.hasOwn(pageTools,mode)?settings(mode):extras[mode]||'')+
     (folder?'<p>Browser access uses relative paths and omits empty folders. Originals remain unchanged.</p>':'')+
-    (mode==='fiction'?'':'<label>'+(folder?'Folder':mode==='community'?'Saved pages':'PDF document')+'<input required id="files" type="file" '+(folder?'webkitdirectory multiple':mode==='community'?'multiple accept=".html,.htm"':'accept=".pdf"')+'></label>')+
+    (mode==='fiction'?'':'<label>'+(folder?'Folder':mode==='community'?'Saved pages':mode==='wordpdf'?'Word document':'PDF document')+'<input required id="files" type="file" '+(folder?'webkitdirectory multiple':mode==='community'?'multiple accept=".html,.htm"':mode==='wordpdf'?'accept=".docx"':'accept=".pdf"')+'></label>')+
     '<button class="primary">'+({fiction:'Get download link',rename:'Preview changes',community:'Build queue'}[mode]||title)+'</button><output id="result" aria-live="polite"></output></form>'
   const form=desk.querySelector('form'), out=el('result')
   if(mode==='fiction'){
@@ -154,6 +164,7 @@ function route(){
     }
   }
   if(mode==='fiction' && location.hash.includes('?')) el('url').value=new URLSearchParams(location.hash.split('?')[1]).get('url')||''
+  if(mode==='docs')el('docMode').onchange=()=>{el('editOptions').hidden=el('docMode').value==='original'}
   form.oninput=()=>clear(out)
   form.onsubmit=async e=>{
     e.preventDefault()
@@ -162,6 +173,8 @@ function route(){
     for(const input of form.elements) input.disabled=true
     out.textContent='Working…'
     try{
+      if(mode==='wordpdf')return await convertWord(files[0],out,save)
+      if(mode==='ocr')return await scan(files[0],form,out,save,clear)
       if(Object.hasOwn(pageTools,mode)) return await runPages(mode,files[0],form,out,save)
       if(folder) return await folderTask(mode,files,out)
       if(mode==='fiction'||mode==='community'){
@@ -205,18 +218,31 @@ function route(){
         }
         return
       }
+      if(mode==='docs'&&form.querySelector('#docMode').value==='original'){
+        const output=await facsimile(files[0],out)
+        out.textContent='Original pages ready'
+        return save(out,output,files[0].name.replace(/\.pdf$/i,'')+'-original.docx')
+      }
       const pages=await extract(files[0],out)
       const name=files[0].name.replace(/\.pdf$/i,'')
       const words=pages.join(' ').match(/\S+/gu)||[]
       const empty=pages.flatMap((p,i)=>p.trim()?[]:[i+1])
       const summary=words.length.toLocaleString()+' words · '+pages.length+' pages'+(empty.length?'\nNo text on pages '+empty.join(', '):'')
       out.textContent=summary
+      if(mode==='text'||mode==='docs'){
+        const preview=document.createElement('details'),label=document.createElement('summary'),sample=document.createElement('div')
+        label.textContent='Preview extracted text'
+        sample.dir='auto'
+        sample.textContent=pages.join('\n\n').slice(0,2000)
+        preview.append(label,sample)
+        out.append(preview)
+      }
       if(mode==='text') save(out,pages.join('\n\n'),name+'.txt')
-      if(mode==='docs') save(out,await wordFile(name,pages,form.querySelector('#face').value,form.querySelector('#headings').checked),name+'.docx')
+      if(mode==='docs') save(out,await wordFile(name,pages,form.querySelector('#face').value,form.querySelector('#headings').checked,pages.outline),name+'.docx')
       if(mode==='split'){
         if(empty.length||!words.length) throw Error(summary+'\nCheck for blank pages or scans before splitting.')
         const n=Number(form.querySelector('#limit').value)
-        const zip=await parts(words,n,form.querySelector('#font').files[0],out)
+        const zip=await parts(words,n,form.querySelector('#font').files[0],out,pages.marks)
         out.textContent=summary+' · '+Math.ceil(words.length/n)+' parts'
         save(out,zip,name+'.parts.zip')
       }

@@ -45,6 +45,14 @@ def logical(page):
 
 
 def read_page(page):
+    content = page.get_contents()
+    if content is not None and b"/ActualText" in content.get_data() and b"TJ" in content.get_data():
+        try:
+            recovered = positioned(page)
+            if recovered:
+                return recovered
+        except (KeyError, TypeError, ValueError, IndexError, AttributeError, ImportError):
+            pass
     text = page.extract_text() or ""
     if re.search(r"[\x00\u0600-\u06ff\ufb50-\ufeff\u0900-\u097f\u0c00-\u0c7f]", text):
         if b"/ActualText" in page.get_contents().get_data():
@@ -54,4 +62,64 @@ def read_page(page):
                 pass
     if "\x00" in text or "\ufffd" in text:
         raise ValueError("Unmapped characters. Use OCR or export a Unicode PDF.")
-    return text
+    return text.rstrip("\n")
+
+def positioned(page):
+    """Reassemble one-byte subset text with separate space runs and ActualText."""
+    from pypdf._cmap import get_encoding
+    fonts=page["/Resources"]["/Font"]
+    tables={}
+    lines={}
+    actual=None
+    claimed=False
+    for args,op in page.get_contents().operations:
+        if op==b"BT":
+            x=y=0
+        elif op==b"Tf":
+            key,size=args
+            if key not in tables:
+                f=fonts[key]
+                if f["/Subtype"]!="/TrueType":
+                    return None
+                tables[key]=(get_encoding(f)[1],f["/Widths"],f["/FirstChar"])
+            table,widths,first=tables[key]
+        elif op==b"Tm":
+            x,y=args[-2:]
+        elif op==b"Td":
+            x+=args[0]
+            y+=args[1]
+        elif op==b"BDC":
+            actual=str(args[1]["/ActualText"])
+            claimed=False
+        elif op==b"EMC":
+            actual=None
+        elif op in (b"TJ",b"Tj"):
+            for value in (args[0] if op==b"TJ" else args):
+                if isinstance(value,(int,float)):
+                    x-=value*size/1000
+                    continue
+                for code in value.original_bytes:
+                    width=widths[code-first]*size/1000
+                    text=table[chr(code)] if actual is None else ("" if claimed else actual)
+                    if text:
+                        base=next((b for b in lines if abs(b-y)<size*.35),y)
+                        lines.setdefault(base,[]).append((x,text,width))
+                    claimed=True
+                    x+=width
+        elif op in (b"'",b'"',b"T*",b"TD",b"BMC"):
+            return None
+    result=[]
+    previous=None
+    for base in sorted(lines,reverse=True):
+        if previous is not None and previous-base>34:
+            result.append("")
+        previous=base
+        line=""
+        right=float("-inf")
+        for left,text,width in sorted(lines[base],key=lambda item:item[0]):
+            if left-right>32 and line and not line[-1].isspace() and not text[0].isspace():
+                line+=" "
+            line+=text
+            right=max(right,left+width)
+        result.append(line.strip())
+    return "\n".join(result)

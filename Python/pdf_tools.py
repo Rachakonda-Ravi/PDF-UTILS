@@ -20,7 +20,7 @@ def pages(path):
     return [read_page(page) for page in PdfReader(path).pages]
 
 
-def render(words, font_path=FONT):
+def render(words, font_path=FONT, marks=None):
     from io import BytesIO
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
@@ -78,13 +78,15 @@ def render(words, font_path=FONT):
             yield chunk
         yield None
 
+    index = 0
+    depth = 0
     for word in wrap(words):
         size = pdfmetrics.stringWidth(word or "", font_name, 11)
         if word and any(ord(c) not in font.face.charWidths for c in word):
             raise ValueError("Unsupported character. Supply a matching --font TTF.")
         if size > 483:
             raise ValueError("A word exceeds the page width. Use text export.")
-        if line and (word is None or width + size > 483):
+        if line and (word is None or width + size > 483 or (marks and index in marks)):
             if y < 56:
                 doc.showPage()
                 y = 782
@@ -92,13 +94,23 @@ def render(words, font_path=FONT):
             line, width, y = [], 0, y - (23 if script else 17)
         if word is None:
             continue
+        if marks and index in marks:
+            if y < 56:
+                doc.showPage()
+                y = 782
+            for j,(level,title) in enumerate(marks[index]):
+                key = f"chapter-{index}-{j}"
+                depth = min(depth+1,level)
+                doc.bookmarkPage(key, fit="FitH", top=y+16)
+                doc.addOutlineEntry(title,key,level=depth-1)
+        index+=1
         line.append(word)
         width += size + pdfmetrics.stringWidth(" ", font_name, 11)
     doc.save()
     return buf.getvalue()
 
 
-def split(texts, n, out, font=FONT):
+def split(texts, n, out, font=FONT, outline=None):
     if n < 1:
         raise ValueError("Words per part must be positive.")
     if not texts or any(not t.strip() for t in texts):
@@ -106,10 +118,24 @@ def split(texts, n, out, font=FONT):
     words = " ".join(texts).split()
     if (len(words) + n - 1) // n > 5000:
         raise ValueError("Choose a larger limit for at most 5,000 parts.")
+    from navigation import chapter
+    entries={}
+    index=0
+    for page,text in enumerate(texts,1):
+        start=index
+        titles={title.strip():depth for depth,title,num in outline or [] if num==page}
+        for line in text.splitlines():
+            level=titles.pop(line.strip(),None) or chapter(line)
+            if level:
+                entries.setdefault(index,[]).append((level,line.strip()))
+            index+=len(line.split())
+        for title,level in titles.items():
+            entries.setdefault(start,[]).append((level,title))
     with ZipFile(out, "x", ZIP_DEFLATED) as archive:
         try:
             for i in range(0, len(words), n):
-                archive.writestr(f"part-{i//n+1:04}.pdf", render(words[i:i+n], font))
+                marks={k-i:v for k,v in entries.items() if i<=k<i+n}
+                archive.writestr(f"part-{i//n+1:04}.pdf", render(words[i:i+n], font, marks))
         except Exception:
             archive.close()
             Path(out).unlink()
@@ -194,7 +220,9 @@ def main():
     print(len(texts), "pages,", sum(len(t.split()) for t in texts), "words,",
           sum(not t.strip() for t in texts), "pages without text")
     if args.tool == "split":
-        split(texts, args.n, args.o or path.with_suffix(".parts.zip"), args.font)
+        import pymupdf
+        with pymupdf.open(path) as doc:
+            split(texts, args.n, args.o or path.with_suffix(".parts.zip"), args.font,doc.get_toc())
     elif args.tool == "text":
         with (args.o or path.with_suffix(".txt")).open("x", encoding="utf8") as f:
             f.write("\n\n".join(texts))

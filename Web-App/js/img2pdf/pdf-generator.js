@@ -162,6 +162,9 @@ async function generatePDF(
 
 
 
+    epubAddOutline(pdfDoc,images.map((image,page)=>({
+        title:image.name||"Image "+(page+1),children:[],dest:{page,y:pdfDoc.getPage(page).getHeight()}
+    })),Infinity);
     const pdfBytes =
         await pdfDoc.save();
 

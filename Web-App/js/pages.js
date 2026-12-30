@@ -1,3 +1,4 @@
+import {outlineFromFile,hierarchy,mapped} from './navigation.js'
 export const pageTools={
   extract:['↗','Extract & reorder','Choose pages in any order, including reversed ranges.','PDF'],
   remove:['−','Remove pages','Leave out unwanted pages and save a new PDF.','PDF'],
@@ -60,9 +61,12 @@ export async function runPages(mode,file,form,out,save){
   }else{
     const doc=await PDFLib.PDFDocument.load(bytes)
     const count=doc.getPageCount()
+    const original=await outlineFromFile(file)
     async function copy(indices){
       const target=await PDFLib.PDFDocument.create()
       for(const page of await target.copyPages(doc,indices))target.addPage(page)
+      const tree=hierarchy(mapped(original,indices))
+      if(tree.length)epubAddOutline(target,tree,Infinity)
       return target.save()
     }
     if(mode==='divide'){
