@@ -131,7 +131,7 @@ function route(){
     ocr:controls,
     wordpdf:'<p>Reflows paragraphs and headings. Images, page design and complex formatting are omitted. Use Word export for exact layout.</p>',
     text:'<p>Plain text keeps reading order and line breaks. To keep images, colors and spacing, choose <a href="#docs">PDF to Word</a> and select Original pages. For scans use <a href="#ocr">Scan to text</a>.</p>',
-    docs:'<label>Word layout<select id="docMode"><option value="editable">Editable text and headings</option><option value="original">Original pages · images in Word</option></select></label><p>Editable text reflows. Original pages preserve the look, including illustrations, but the words are part of the image.</p><div id="editOptions"><label>Word font<select id="face"><option>Calibri</option><option>Arial</option><option>Times New Roman</option><option>Nirmala UI</option><option value="">Word default</option></select></label><p>Common fonts use Nirmala UI for Indic text, Arial for Arabic and Microsoft YaHei for Chinese. Choose Word default for system fallback. Font changes require readable Unicode text.</p><label><input style="width:auto;display:inline" type="checkbox" id="headings"> Add document and page headings</label></div>',
+    docs:'<label>Word layout<select id="docMode"><option value="editable">Editable text and headings</option><option value="layout">Editable layout · keep artwork</option><option value="original">Original pages · images in Word</option></select></label><p>Editable layout uses one paragraph per printed line and keeps graphics behind the text. Font spacing may vary. Scans stay images. Editable text reflows. Original pages preserve the look, including illustrations, but the words are part of the image.</p><div id="editOptions"><label>Word font<select id="face"><option>Calibri</option><option>Arial</option><option>Times New Roman</option><option>Nirmala UI</option><option value="">Word default</option></select></label><p>Common fonts use Nirmala UI for Indic text, Arial for Arabic and Microsoft YaHei for Chinese. Choose Word default for system fallback. Font changes require readable Unicode text.</p><label><input style="width:auto;display:inline" type="checkbox" id="headings"> Add document and page headings</label></div>',
     split:'<label>Words per part<input id="limit" type="number" required min="1" value="250000"></label><p>Reflows extracted words. Original layout, images and formatting are omitted. AI limits vary by model. Counts use spaces, so continuous Chinese text may count as one word. For those files, try <a href="#divide">Split by pages</a>. Remove blank pages or run OCR on scans first.</p><label>Optional TrueType font for other alphabets<input type="file" id="font" accept=".ttf"></label>',
     rename:'<label>Change direct children<select id="kind"><option>Folders</option><option>Files</option></select></label><label>Current prefix<input id="from" placeholder="Leave empty to prepend"></label><label>Replacement<input id="to"></label>',
     community:'<p>Open <a target="_blank" rel="noopener" href="https://www.fanfiction.net/community/House-of-Ignis/135049/99/0/1/0/0/0/0/">House of Ignis ↗</a> or <a target="_blank" rel="noopener" href="https://www.fanfiction.net/community/House-of-Peverell/134875/99/0/1/0/0/0/0/">House of Peverell ↗</a>. Select all on a listing page, copy, then paste below. Repeat for the next page or select saved HTML files. Titles link to exact IDs.</p><label>Paste listings or story URLs<textarea id="paste" rows="5" style="width:100%"></textarea></label><p>Review one work at a time.</p>',
@@ -164,7 +164,7 @@ function route(){
     }
   }
   if(mode==='fiction' && location.hash.includes('?')) el('url').value=new URLSearchParams(location.hash.split('?')[1]).get('url')||''
-  if(mode==='docs')el('docMode').onchange=()=>{el('editOptions').hidden=el('docMode').value==='original'}
+  if(mode==='docs')el('docMode').onchange=()=>{el('editOptions').hidden=el('docMode').value!=='editable'}
   form.oninput=()=>clear(out)
   form.onsubmit=async e=>{
     e.preventDefault()
@@ -217,6 +217,12 @@ function route(){
           }
         }
         return
+      }
+      if(mode==='docs'&&form.querySelector('#docMode').value==='layout'){
+        const {hybrid}=await import('./hybrid.js')
+        const output=await hybrid(files[0],out)
+        out.textContent='Editable layout ready'
+        return save(out,output,files[0].name.replace(/\.pdf$/i,'')+'-layout.docx')
       }
       if(mode==='docs'&&form.querySelector('#docMode').value==='original'){
         const output=await facsimile(files[0],out)

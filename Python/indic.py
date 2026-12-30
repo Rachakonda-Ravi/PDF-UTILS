@@ -64,16 +64,28 @@ def read_page(page):
         raise ValueError("Unmapped characters. Use OCR or export a Unicode PDF.")
     return text.rstrip("\n")
 
-def positioned(page):
+def positioned(page, layout=None):
     """Reassemble one-byte subset text with separate space runs and ActualText."""
     from pypdf._cmap import get_encoding
     fonts=page["/Resources"]["/Font"]
     tables={}
     lines={}
+    color="000000"
+    state=[]
+    bold=italic=False
     actual=None
     claimed=False
     for args,op in page.get_contents().operations:
-        if op==b"BT":
+        if op==b"q":
+            state.append((color,bold))
+        elif op==b"Q" and state:
+            color,bold=state.pop()
+        elif op==b"rg":
+            color="".join(f"{int(c*255+.5):02x}" for c in args)
+        elif op==b"Tr":
+            bold=args[0]==2
+        elif op==b"BT":
+            italic=False
             x=y=0
         elif op==b"Tf":
             key,size=args
@@ -85,6 +97,7 @@ def positioned(page):
             table,widths,first=tables[key]
         elif op==b"Tm":
             x,y=args[-2:]
+            italic=bool(args[2])
         elif op==b"Td":
             x+=args[0]
             y+=args[1]
@@ -103,7 +116,7 @@ def positioned(page):
                     text=table[chr(code)] if actual is None else ("" if claimed else actual)
                     if text:
                         base=next((b for b in lines if abs(b-y)<size*.35),y)
-                        lines.setdefault(base,[]).append((x,text,width))
+                        lines.setdefault(base,[]).append((x,text,width,str(fonts[key]["/BaseFont"]),size,color,bold,italic))
                     claimed=True
                     x+=width
         elif op in (b"'",b'"',b"T*",b"TD",b"BMC"):
@@ -116,7 +129,10 @@ def positioned(page):
         previous=base
         line=""
         right=float("-inf")
-        for left,text,width in sorted(lines[base],key=lambda item:item[0]):
+        if layout is not None:
+            fields=("x","value","width","name","size","color","bold","italic")
+            layout.append({"y":base,"items":[dict(zip(fields,v)) for v in lines[base]]})
+        for left,text,width,*_ in sorted(lines[base],key=lambda item:item[0]):
             if left-right>32 and line and not line[-1].isspace() and not text[0].isspace():
                 line+=" "
             line+=text

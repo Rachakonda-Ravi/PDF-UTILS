@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir release
 
-          cp Python/*.py Python/requirements.txt Web-App/assets/*.ttf Web-App/assets/*-license.txt release/
+          cp Python/*.mjs Web-App/js/navigation.js Web-App/js/layout.mjs Web-App/libs/jszip.min.js Python/*.py Python/requirements.txt Web-App/assets/*.ttf Web-App/assets/*-license.txt release/
 
           cp -r Web-App/ocr release/ocr
           zip -r Python-tools-release.zip release

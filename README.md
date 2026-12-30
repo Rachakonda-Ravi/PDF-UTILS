@@ -100,11 +100,14 @@ The browser downloads the selected model from this site and runs it on your devi
 ~~~sh
 python Python/ocr.py scans.pdf --lang tel --searchable -o result
 python Python/ocr.py book.pdf --lang san --layout auto --dpi 240 -o book-scan
+python Python/pdf-to-docs.py --layout source.pdf -o editable-layout.docx
 python Python/pdf-to-docs.py --original source.pdf -o page-images.docx
 python Python/word_to_pdf.py story.docx -o chapters.pdf
 ~~~
 
-**PDF to Word** offers editable text or original pages. Editable mode uses Word heading styles when matching headings are available. Original pages places an image of each page in Word, including illustrations. Text in those images cannot be edited directly. The original-pages download can be large. Plain TXT has no fonts or graphics. For scans, run OCR separately.
+**PDF to Word** offers three layouts. **Editable layout** places selectable Word paragraphs at the positions of printed lines and puts illustrations and rules behind them. Select it in the browser or use `--layout` with Node.js 22.12+ and the Python dependencies. Both use the same Word writer. Matching Lohit Telugu, Lohit Devanagari and Timmana fonts are embedded where detected (licenses in Web-App/assets). Other fonts may be substituted. This works best on horizontal, text-based pages. Word spacing can change, especially after edits. Tables retain drawn rules without becoming native Word cells. Text baked into images remains part of the image. Scanned pages require separate OCR.
+
+**Editable text** prioritizes reflow. Editable mode uses Word heading styles when matching headings are available. Original pages places an image of each page in Word, including illustrations. Text in those images cannot be edited directly. The original-pages download can be large. Plain TXT has no fonts or graphics. For scans, run OCR separately.
 
 **Word to PDF** reflows DOCX text and maps Title, Subtitle and heading levels to PDF bookmarks. Use the native Word export for illustrations, exact styling, tables and complex layouts. Open Bookmarks or Document outline in a PDF viewer, or View → Navigation Pane in Word. Merging preserves internal outline hierarchies under each source file. Extraction and splitting remap retained destinations. Word-count splits approximate destinations by matching lines or page starts. Chapter detection is heuristic for untagged documents. External targets and unusual PDF actions may not carry over. Image collections use image names. TXT and PNG do not have an outline pane.
 
