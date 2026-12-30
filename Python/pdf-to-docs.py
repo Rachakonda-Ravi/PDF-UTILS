@@ -84,9 +84,15 @@ if __name__ == "__main__":
         from pathlib import Path
         from page_images import save_pages
         parser=argparse.ArgumentParser()
-        parser.add_argument('--original',type=Path,required=True)
+        group=parser.add_mutually_exclusive_group(required=True)
+        group.add_argument('--layout',type=Path)
+        group.add_argument('--original',type=Path)
         parser.add_argument('-o',type=Path)
         args=parser.parse_args()
-        save_pages(args.original,args.o or args.original.with_suffix('.original.docx'))
+        if args.layout:
+            from layout_word import save_layout
+            save_layout(args.layout,args.o or args.layout.with_suffix('.layout.docx'))
+        else:
+            save_pages(args.original,args.o or args.original.with_suffix('.original.docx'))
     else:
         convert_pdf_to_doc()

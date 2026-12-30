@@ -21,10 +21,10 @@ function mapping(font){
   return table
 }
 
-export function logicalText(page){
+export function logicalText(page,layout=null){
   const content=page.node.Contents()
   const stream=content instanceof PDFLib.PDFArray?Array.from({length:content.size()},(_,i)=>decode(content.lookup(i))).join('\n'):decode(content)
-  if(stream.includes('TJ')&&stream.includes('/ActualText'))return positioned(stream,page.node.Resources().lookup(name('Font')))
+  if(layout || (stream.includes('TJ')&&stream.includes('/ActualText')))return positioned(stream,page.node.Resources().lookup(name('Font')),layout)
   if(!stream.includes('/ActualText')||/\b(?:TJ|Do|BI|T\*)\b|['"]/.test(stream)) return null
   const fonts=page.node.Resources().lookup(name('Font'))
   const tables=new Map()

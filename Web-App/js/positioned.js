@@ -14,16 +14,22 @@ function simpleFont(font){
   }
   const first=font.lookup(key('FirstChar')).asNumber()
   const widths=font.lookup(key('Widths')).asArray().map(v=>v.asNumber())
-  const result={first,widths,glyphs}
+  const result={first,widths,glyphs,name:String(font.get(key('BaseFont')))}
   tables.set(font,result)
   return result
 }
 
-export function positioned(stream,fonts){
-  if(!stream.includes('/ActualText')||!stream.includes('TJ')||/[\(\)]\s*Tj/.test(stream))return null
+export function positioned(stream,fonts,layout=null){
+  if((!layout&&(!stream.includes('/ActualText')||!stream.includes('TJ')))||/[\(\)]\s*Tj/.test(stream))return null
   const rows=[]
   let count=0
-  for(const [,block] of stream.matchAll(/\bBT\b([\s\S]*?)\bET\b/g)){
+  let last=0
+  for(const match of stream.matchAll(/\bBT\b([\s\S]*?)\bET\b/g)){
+    const block=match[1]
+    const rgb=[...stream.slice(last,match.index).matchAll(/([\d.]+) ([\d.]+) ([\d.]+) rg/g)].at(-1)
+    const color=rgb?rgb.slice(1).map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join(''):'000000'
+    last=match.index
+    const bold=/\b2 Tr/.test(block),italic=/1 0 0\.\d+ 1 /.test(block)
     let x=0,y=0,font,size,actual=null,claimed=false
     const tokens=/([-\d.]+)\s+([-\d.]+)\s+(Td|Tm)|\/(\w+)\s+([\d.]+)\s+Tf|\/ActualText\s*<FEFF([\da-f]+)>\s*>>\s*BDC|\b(EMC)\b|(<[\da-f]+>|\[[^\]]*\])\s*T[Jj]/gi
     for(const [,left,top,move,id,pt,span,end,run] of block.matchAll(tokens)){
@@ -50,7 +56,7 @@ export function positioned(stream,fonts){
             if(value){
               let line=rows.find(r=>Math.abs(r.y-y)<size*.35)
               if(!line){line={y,items:[]};rows.push(line)}
-              line.items.push({x,value,width})
+              line.items.push({x,value,width,name:font.name,size,color,bold,italic})
             }
             claimed=true
             x+=width
@@ -61,6 +67,7 @@ export function positioned(stream,fonts){
   }
   if(count!==[...stream.matchAll(/\bT[Jj]\b/g)].length||!rows.length)return null
   rows.sort((a,b)=>b.y-a.y)
+  if(layout)layout.push(...rows)
   return rows.map((row,i)=>{
     const gap=i&&rows[i-1].y-row.y>34?'\n':''
     let text='',right=-Infinity
