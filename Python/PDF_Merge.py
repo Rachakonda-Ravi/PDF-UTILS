@@ -6,7 +6,7 @@ import tempfile
 import logging
 import re
 import getpass
-import fitz  
+import pymupdf as fitz
 
 from pathlib import Path
 from datetime import datetime
@@ -103,6 +103,7 @@ def merge_pdfs(pdf_files, output_file, author):
 
     final = fitz.open()
 
+    from navigation import outline, remap
     pdf_entries = []
 
     current_page = 1
@@ -126,6 +127,8 @@ def merge_pdfs(pdf_files, output_file, author):
             {
                 "no": index,
                 "name": pdf.stem,
+                "children": outline(doc),
+                "length": len(doc),
                 "page": current_page
             }
         )
@@ -327,6 +330,8 @@ def merge_pdfs(pdf_files, output_file, author):
             ]
         )
 
+
+        bookmarks.extend(remap(item["children"],range(item["length"]),item["page"]-1,1))
 
     final.set_toc(
         bookmarks

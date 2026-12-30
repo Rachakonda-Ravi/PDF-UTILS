@@ -879,6 +879,10 @@ async function convertEPUBtoPDF(book, options, onProgress)
             if(index === 0)
             {
                 recordIds(block, chapterPath);
+                if (level) {
+                    const title=block.runs.map(run=>run.text).join("").trim();
+                    if(title) headingRows.push({title,level,dest:{page:pageIndex,y}});
+                }
             }
 
             let x = M + block.indent;
@@ -1020,6 +1024,7 @@ async function convertEPUBtoPDF(book, options, onProgress)
     const emptyPaths = [];
 
     const derivedToc = [];
+    const headingRows = [];
 
     for(let index = 0; index < total; index++)
     {
@@ -1195,7 +1200,11 @@ async function convertEPUBtoPDF(book, options, onProgress)
 
         };
 
-        const tree = toTree(source);
+        let tree = toTree(source);
+        if (!book.toc.length && headingRows.length) {
+            const {hierarchy}=await import("../navigation.js");
+            tree=hierarchy(headingRows);
+        }
 
         if(tree.length)
         {

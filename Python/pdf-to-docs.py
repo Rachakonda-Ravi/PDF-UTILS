@@ -33,6 +33,10 @@ def convert_pdf_to_doc():
 
     print("\nReading PDF and converting...")
     reader = PdfReader(pdf_path)
+    import pymupdf
+    from navigation import chapter
+    with pymupdf.open(pdf_path) as source:
+        styles = {(num,title.strip()):depth for depth,title,num in source.get_toc()}
     total_pages = len(reader.pages)
     print(f"Total pages detected: {total_pages}\n")
 
@@ -50,8 +54,10 @@ def convert_pdf_to_doc():
         if headings:
             doc.add_heading(f"--- Page {i} ---", level=2)
         
-        if cleaned_text.strip():
-            run = doc.add_paragraph().add_run(cleaned_text)
+        for line in (cleaned_text.splitlines() if cleaned_text.strip() else ["[No readable text found on this page]"]):
+            depth = styles.get((i,line.strip())) or chapter(line)
+            para = doc.add_heading("",level=min(9,depth+int(headings))) if depth else doc.add_paragraph()
+            run = para.add_run(line)
             arabic = re.search(r"[\u0600-\u06ff]",cleaned_text)
             if re.match(r"^\W*[\u0600-\u06ff]",cleaned_text):
                 run._r.getparent().get_or_add_pPr().append(OxmlElement("w:bidi"))
@@ -59,8 +65,7 @@ def convert_pdf_to_doc():
                 run.font.name = face
                 run._element.rPr.rFonts.set(qn("w:cs"), "Arial" if arabic else "Nirmala UI")
                 run._element.rPr.rFonts.set(qn("w:eastAsia"), "Microsoft YaHei")
-        else:
-            doc.add_paragraph("[No readable text found on this page]")
+
             
         # Insert a page break between PDF pages
         if i < total_pages:
@@ -73,4 +78,15 @@ def convert_pdf_to_doc():
     print(f"\n\nDone! Saved output to: {output_docx_path}")
 
 if __name__ == "__main__":
-    convert_pdf_to_doc()
+    import sys
+    if len(sys.argv)>1:
+        import argparse
+        from pathlib import Path
+        from page_images import save_pages
+        parser=argparse.ArgumentParser()
+        parser.add_argument('--original',type=Path,required=True)
+        parser.add_argument('-o',type=Path)
+        args=parser.parse_args()
+        save_pages(args.original,args.o or args.original.with_suffix('.original.docx'))
+    else:
+        convert_pdf_to_doc()

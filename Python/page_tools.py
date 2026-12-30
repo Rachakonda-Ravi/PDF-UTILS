@@ -34,14 +34,20 @@ def process(source, target, mode, spec='', degrees=90, step=1):
         if step < 1:
             raise ValueError('Group size must be positive')
         pages = select(spec, len(doc), mode) if mode != 'divide' else []
+        from navigation import outline, remap
+        source_toc = outline(doc) if mode in ('extract','remove','divide') else []
         if mode == 'rotate':
             for i in pages:
                 page = doc[i]
                 page.set_rotation((page.rotation+degrees) % 360)
         elif mode == 'extract':
             doc.select(pages)
+            doc.set_toc(remap(source_toc,pages))
         elif mode == 'remove':
+            excluded=set(pages)
+            keep=[i for i in range(len(doc)) if i not in excluded]
             doc.delete_pages(pages)
+            doc.set_toc(remap(source_toc,keep))
         elif mode in ('divide','png'):
             with ZipFile(target, 'x') as archive:
                 if mode == 'png':
@@ -54,6 +60,7 @@ def process(source, target, mode, spec='', degrees=90, step=1):
                     for i in range(0, len(doc), step):
                         with pymupdf.open() as part:
                             part.insert_pdf(doc, from_page=i, to_page=min(i+step,len(doc))-1)
+                            part.set_toc(remap(source_toc,range(i,i+len(part))))
                             archive.writestr(f'part-{i//step+1:04}.pdf',part.tobytes(garbage=4))
             return
         else:

@@ -175,6 +175,9 @@ def create_pdf(images, output_file, logger, author=None):
             )
 
 
+            key = f"image-{processed}"
+            pdf.bookmarkPage(key)
+            pdf.addOutlineEntry(Path(img_path).name,key)
             pdf.showPage()
 
             processed += 1

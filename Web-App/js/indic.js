@@ -1,3 +1,4 @@
+import {positioned} from './positioned.js'
 // Chromium prints reordered glyphs inside ActualText spans. Preserve logical
 // Unicode order, including explicit space glyphs, for Identity-H text runs.
 const decode = stream => new TextDecoder('latin1').decode(PDFLib.decodePDFRawStream(stream).decode())
@@ -23,6 +24,7 @@ function mapping(font){
 export function logicalText(page){
   const content=page.node.Contents()
   const stream=content instanceof PDFLib.PDFArray?Array.from({length:content.size()},(_,i)=>decode(content.lookup(i))).join('\n'):decode(content)
+  if(stream.includes('TJ')&&stream.includes('/ActualText'))return positioned(stream,page.node.Resources().lookup(name('Font')))
   if(!stream.includes('/ActualText')||/\b(?:TJ|Do|BI|T\*)\b|['"]/.test(stream)) return null
   const fonts=page.node.Resources().lookup(name('Font'))
   const tables=new Map()

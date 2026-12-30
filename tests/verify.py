@@ -14,6 +14,7 @@ for lang,lines in json.loads(Path('cases.json').read_text(encoding='utf8')).item
         import shutil
         shutil.copy('../Python/pdf-to-docs.py',temp)
         shutil.copy('../Python/indic.py',temp)
+        shutil.copy('../Python/navigation.py',temp)
         subprocess.run([sys.executable,temp+'/pdf-to-docs.py'],input=f"{Path(lang+'.pdf').resolve()}\nArial\nn\n",text=True,stdout=subprocess.PIPE,check=True)
         for face in ['Arial','Calibri','Nirmala UI','python']:
             path=Path(temp)/(lang+'.docx') if face=='python' else Path(face+lang+'.docx')

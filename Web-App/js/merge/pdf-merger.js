@@ -148,6 +148,7 @@ async function mergePDFDocuments(
 
 
 
+    const {outlineFromFile,hierarchy}=await import("../navigation.js");
     const tree = [];
     const toc = document.getElementById("tocOption")?.checked;
     const offset = toc ? Math.ceil(pdfFiles.length / 36) : 0;
@@ -155,7 +156,9 @@ async function mergePDFDocuments(
         const page = mergedPDF.getPageCount();
         await appendPDF(mergedPDF, file);
         const y = mergedPDF.getPage(page).getHeight();
-        tree.push({title:file.name, children:[], dest:{page:page+offset,y}});
+        const rows = document.getElementById("bookmarkOption")?.checked ? await outlineFromFile(file) : [];
+        for(const row of rows) row.dest.page+=page+offset;
+        tree.push({title:file.name, children:hierarchy(rows), dest:{page:page+offset,y}});
     }
     if (toc) {
         const font = await mergedPDF.embedFont(PDFLib.StandardFonts.Helvetica);
